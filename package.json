@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "description": "Opinionated, one-way personal agent skills distribution CLI backed by mise copy-mode dotfile groups.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Hiro5409/skills-registry.git"
+  },
   "bin": {
     "skills-registry": "bin/skills-registry"
   },

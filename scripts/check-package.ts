@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,6 +45,11 @@ try {
   assert.ok(error && typeof error === "object" && "code" in error && "exitCode" in error);
   assert.equal(error.code, "INVALID_ARGUMENT");
   assert.equal(error.exitCode, 2);
+  const destination = process.argv[2];
+  if (destination) {
+    mkdirSync(destination, { recursive: true });
+    copyFileSync(join(directory, artifact), join(destination, artifact));
+  }
   console.log("Packed CLI installs and runs with Node.js.");
 } finally {
   rmSync(directory, { recursive: true, force: true });

@@ -1,0 +1,14 @@
+lefthook: mise exec -- lefthook
+
+pre-commit:
+  piped: true
+  jobs:
+    - name: check
+      run: bun run vp staged
+    - name: betterleaks
+      run: betterleaks git --pre-commit --staged --no-banner --redact
+
+pre-push:
+  jobs:
+    - name: audit
+      run: bun audit --audit-level=high
