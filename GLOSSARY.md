@@ -16,6 +16,10 @@ _Avoid_: source, origin
 The local clone of the source repo's published `main` that sync reads from.
 _Avoid_: delivery checkout, cache, mirror
 
+**Working clone**:
+A local clone of the source repo where the owner edits, vendors, and audits skills before publishing them.
+_Avoid_: local repo, authoring clone
+
 ## Skills
 
 **Custom skill**:

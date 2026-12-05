@@ -4,7 +4,7 @@ import { invalidArgument } from "../errors.ts";
 
 export const configArg = args({
   config: string({
-    description: "Path to registry.json (default: ~/.config/skills-registry/registry.json)",
+    description: "Path to the manifest (default: ~/.config/skills-registry/registry.json)",
   }),
 });
 
@@ -13,7 +13,10 @@ export const profileArg = args({
 });
 
 export const repoArg = args({
-  repo: string({ description: "Path to the source repo (default: current git root)" }),
+  repo: string({
+    description:
+      "Path to the working clone (default: $SKILLS_REGISTRY_REPO, then current git root)",
+  }),
 });
 
 export function positionals(ctx: { positionals: string[]; commandPath: string[] }): string[] {

@@ -42,6 +42,21 @@ describe("skill sync", { timeout: 30_000 }, () => {
     expect(cli(status("work"))).toContain("status: OK");
   });
 
+  it("reports the manifest, source repo and working clone it resolved, even before the first sync", () => {
+    const { home, cliFails } = fixture;
+    const { config, manifest, status } = createRegistryFixture(fixture);
+    const clone = join(home, "nowhere");
+
+    const report = cliFails(status("personal"), "", { SKILLS_REGISTRY_REPO: clone });
+    expect(report).toContain("profile: personal");
+    expect(report).toContain(`manifest: ${config}`);
+    expect(report).toContain(`source: ${manifest.source.url}`);
+    expect(report).toContain(`working clone: ${clone} (missing)`);
+    expect(cliFails(status("personal"), "")).toContain(
+      "working clone: not set (SKILLS_REGISTRY_REPO)",
+    );
+  });
+
   it("takes over existing copies of declared skills", () => {
     const { home, cli } = fixture;
     const { sync, status } = createRegistryFixture(fixture);

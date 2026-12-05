@@ -7,14 +7,20 @@ import { configArg, noPositionals, profileArg } from "./args.ts";
 export function createStatusCommand(setExitCode: (code: number) => void) {
   return define({
     name: "status",
-    description: "Check that targets match published main (read-only)",
+    description:
+      "Show the profile, manifest, source repo and working clone in use, and check that targets match published main (read-only)",
     args: merge(configArg, profileArg),
     run: (ctx) => {
       noPositionals(ctx);
       const report = runStatus({ configPath: ctx.values.config, profile: ctx.values.profile });
       if (report.problems.length > 0) setExitCode(1);
+      const clone = report.workingClone;
       return [
-        `status: ${report.problems.length === 0 ? "OK" : "DRIFT"} (profile=${report.profile})`,
+        `status: ${report.problems.length === 0 ? "OK" : "DRIFT"}`,
+        `profile: ${report.profile}`,
+        `manifest: ${report.manifest}`,
+        `source: ${report.source}`,
+        `working clone: ${clone ? `${clone.path}${clone.exists ? "" : " (missing)"}` : "not set (SKILLS_REGISTRY_REPO)"}`,
         ...report.problems.map((problem) => `  ${problem}`),
         ...(report.diff ? [report.diff] : []),
       ].join("\n");

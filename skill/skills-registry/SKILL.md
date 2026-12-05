@@ -6,8 +6,9 @@ license: MIT
 
 # skills-registry
 
-- The source repo's published `main` is the source of truth. Make changes in the source repo and sync after publication. Treat managed skills in targets and the published checkout at `~/.local/share/skills-registry` as disposable; machine configuration may run scripts from that checkout, since pruning never touches it. Carry useful local edits back to the source before replacing them.
+- Run `skills-registry status` first. It names this machine's profile, manifest, source repo, and working clone, and shows drift.
+- The source repo's published `main` is the source of truth. Edit skills in the working clone and sync after publication. When no working clone is set, ask the user where to clone the source repo before editing. Treat managed skills in targets and the published checkout at `~/.local/share/skills-registry` as disposable; machine configuration may run scripts from that checkout, since pruning never touches it. Carry useful local edits back to the working clone before replacing them.
 - Choose the profile for the intended machine and declare which targets receive each skill. Leave unmanaged skills to the tool that installed them. Declare the bundled `skills-registry` skill where agents need this workflow.
 - Preview changes before applying them. Declaring a skill for a target makes that folder a managed skill, and the first sync replaces what it holds. Sync stops when a managed skill has local edits, including one it would remove; compare it with the source, carry useful edits back, then rerun with `--force`.
 - Review an external skill's instructions and scripts before vendoring it. Vendor it at a pinned ref to retain provenance. Review upstream changes before moving the pin and keep local adaptations in a separate custom skill.
-- Audit the source repo before publication and check sync status afterward. Read `skills-registry --help` and the relevant subcommand's help for usage.
+- Audit the working clone before publication and check sync status afterward. Read `skills-registry --help` and the relevant subcommand's help for usage.

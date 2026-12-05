@@ -82,7 +82,9 @@ function parse(raw: unknown): Manifest {
 
 export function loadManifest(path: string): Manifest {
   if (!existsSync(path)) {
-    throw new RegistryError("MANIFEST_INVALID", `Registry manifest not found: ${path}`);
+    throw new RegistryError("MANIFEST_INVALID", `Manifest not found: ${path}`, {
+      hint: "Create the manifest there or pass --config <path>.",
+    });
   }
   let raw: unknown;
   try {

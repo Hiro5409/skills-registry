@@ -15,7 +15,7 @@ beforeEach(() => {
 afterEach(() => fixture.cleanup());
 
 describe("skill authoring", { timeout: 30_000 }, () => {
-  it("takes in a pinned skill with its provenance and keeps the old copy on invalid input", () => {
+  it("vendors a pinned skill into the working clone with its provenance and keeps the old copy on invalid input", () => {
     const { home, cli, cliFails, git } = fixture;
     const repo = join(home, "skills");
     git(home, "init", "-q", repo);
@@ -26,8 +26,8 @@ describe("skill authoring", { timeout: 30_000 }, () => {
       `#!/bin/sh\nset -eu\n[ "$*" = "skill install owner/repo demo --pin v1 --dir $8" ]\ncp -R "${upstream}" "$8/demo"\n`,
     );
     chmodSync(fakeGh, 0o755);
-    const ghEnv = { PATH: `${dirname(fakeGh)}:${process.env["PATH"]}` };
-    const vendor = ["vendor", "owner/repo", "demo@v1", "--repo", repo];
+    const ghEnv = { PATH: `${dirname(fakeGh)}:${process.env["PATH"]}`, SKILLS_REGISTRY_REPO: repo };
+    const vendor = ["vendor", "owner/repo", "demo@v1"];
     const frontmatter = "---\nname: demo\ndescription: Demo\nmetadata:\n";
     const body = "A body with  exact spacing.\n";
     write(

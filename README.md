@@ -26,12 +26,23 @@ With mise 2026.11.8+ and Git on your PATH, install the CLI from GitHub Releases.
 mise use -g github:Hiro5409/skills-registry
 ```
 
-## First sync
+## Set up a machine
 
-Use the [example manifest](examples/registry.json) to create a `registry.json`. Set the source URL and skill roots to your repository, then choose the targets and skills for the `personal` profile.
+Create the manifest at `~/.config/skills-registry/registry.json` from the [example](examples/registry.json): set the source URL and skill roots to your repository, then choose the targets and skills for each profile.
+
+Select the machine's profile in its environment. On a machine where you edit skills, also point to the working clone of your source repo:
 
 ```sh
-skills-registry sync --config registry.json --profile personal --dry-run
+export SKILLS_REGISTRY_PROFILE=personal
+export SKILLS_REGISTRY_REPO=~/src/skills
 ```
 
-skills-registry takes over each skill folder a profile declares, and the first sync replaces what it holds. Review the planned changes, then run the same command without `--dry-run` to apply them.
+`skills-registry status` shows the profile, manifest, source repo and working clone in use.
+
+## First sync
+
+```sh
+skills-registry sync --dry-run
+```
+
+skills-registry takes over each skill folder a profile declares, and the first sync replaces what it holds. Review the planned changes, then run `skills-registry sync` to apply them.

@@ -26,7 +26,12 @@ export function createCliFixture() {
   const home = mkdtempSync(join(tmpdir(), "skills-registry-cli-"));
   const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, TMPDIR: home };
   for (const key of Object.keys(env)) {
-    if (key.startsWith("MISE_") || key.startsWith("XDG_") || key === "SKILLS_REGISTRY_PROFILE")
+    if (
+      key.startsWith("MISE_") ||
+      key.startsWith("XDG_") ||
+      key === "SKILLS_REGISTRY_PROFILE" ||
+      key === "SKILLS_REGISTRY_REPO"
+    )
       delete env[key];
   }
 

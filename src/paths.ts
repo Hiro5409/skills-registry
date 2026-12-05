@@ -23,6 +23,11 @@ export function defaultRegistryPath(): string {
   return join(configHome, "skills-registry", "registry.json");
 }
 
+export function workingClone(): string | undefined {
+  const configured = process.env["SKILLS_REGISTRY_REPO"]?.trim();
+  return configured ? expandPath(configured) : undefined;
+}
+
 export function stateRoot(): string {
   const stateHome = process.env["XDG_STATE_HOME"] || join(home(), ".local", "state");
   return join(stateHome, "skills-registry");
