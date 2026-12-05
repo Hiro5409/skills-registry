@@ -92,15 +92,26 @@ export function checkoutProblem(mise: Mise): string | undefined {
   return `Checkout ${CHECKOUT} is not current with published main (${detail}).`;
 }
 
-export function leftovers(mise: Mise): string[] {
-  const status = parseJson(
+function dotStatus(mise: Mise) {
+  return parseJson(
     mise,
     ["dot", "status", "--json"],
     v.looseObject({
       files: v.array(v.looseObject({ target: v.string(), state: v.string() })),
-      orphaned: v.optional(v.array(v.looseObject({ target: v.string(), state: v.string() })), []),
+      orphaned: v.optional(
+        v.array(v.looseObject({ target: v.string(), group: v.string(), state: v.string() })),
+        [],
+      ),
     }),
   );
+}
+
+export function orphanedFiles(mise: Mise): { target: string; group: string }[] {
+  return dotStatus(mise).orphaned;
+}
+
+export function leftovers(mise: Mise): string[] {
+  const status = dotStatus(mise);
   return [...status.files.filter((file) => file.state !== "applied"), ...status.orphaned].map(
     (entry) => `${entry.target} (${entry.state})`,
   );

@@ -8,14 +8,14 @@ import {
   rmSync,
   writeSync,
 } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 
 import { RegistryError } from "../errors.ts";
 import { loadManifest } from "../manifest/manifest.ts";
 import { resolveDelivery, resolveProfile, sourceUrl } from "../manifest/resolve.ts";
 import { defaultRegistryPath, expandPath, stateRoot } from "../paths.ts";
 import { bundledSkillDir } from "../self-skill/bundled.ts";
-import { checkoutProblem, leftovers, withMise } from "./mise.ts";
+import { checkoutProblem, leftovers, orphanedFiles, withMise } from "./mise.ts";
 import { renderMiseConfig } from "./render.ts";
 
 export interface SyncOptions {
@@ -55,20 +55,23 @@ function withLock<T>(fn: () => T): T {
   }
 }
 
-function removeEmptySkillDirs(targetPaths: readonly string[]): string[] {
-  const removed: string[] = [];
-  for (const path of targetPaths) {
-    const dir = expandPath(path);
-    if (!existsSync(dir)) continue;
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const child = join(dir, entry.name);
-      if (entry.isDirectory() && readdirSync(child).length === 0) {
-        rmdirSync(child);
-        removed.push(child);
-      }
-    }
+// mise prunes a removed skill's files and nested folders but leaves the skill folder itself.
+function removeEmptySkillDirs(
+  pruned: readonly { target: string; group: string }[],
+  targetPaths: Readonly<Record<string, { path: string }>>,
+): string[] {
+  const skillDirs = new Set<string>();
+  for (const file of pruned) {
+    const root = targetPaths[file.group]?.path;
+    if (root === undefined) continue;
+    const base = expandPath(root);
+    skillDirs.add(join(base, relative(base, expandPath(file.target)).split(sep)[0] ?? ""));
   }
-  return removed;
+  return [...skillDirs].filter((dir) => {
+    if (!existsSync(dir) || readdirSync(dir).length > 0) return false;
+    rmdirSync(dir);
+    return true;
+  });
 }
 
 export function runSync(options: SyncOptions): SyncResult {
@@ -102,6 +105,7 @@ export function runSync(options: SyncOptions): SyncResult {
           { hint: "Move the edits into the skills repository, or pass --force to overwrite them." },
         );
       }
+      const pruned = orphanedFiles(mise);
       mise.ok([...apply, "--yes"]);
       const remaining = leftovers(mise);
       if (remaining.length > 0) {
@@ -115,7 +119,7 @@ export function runSync(options: SyncOptions): SyncResult {
       }
       return {
         ...result,
-        removedEmptyDirs: removeEmptySkillDirs(Object.values(manifest.targets).map((t) => t.path)),
+        removedEmptyDirs: removeEmptySkillDirs(pruned, manifest.targets),
       };
     }),
   );
