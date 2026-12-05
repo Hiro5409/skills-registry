@@ -2,11 +2,9 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 
 import { expect } from "vite-plus/test";
-
-const entry = fileURLToPath(new URL("../main.ts", import.meta.url));
 
 export function write(path: string, content: string) {
   mkdirSync(dirname(path), { recursive: true });
@@ -17,7 +15,14 @@ export function skill(name: string, body = name) {
   return `---\nname: ${name}\ndescription: A sample skill\n---\n${body}\n`;
 }
 
+function testBinary(): string {
+  const binary = process.env.SKILLS_REGISTRY_TEST_BINARY;
+  if (!binary) throw new Error("The test binary is missing; run the tests through vp test.");
+  return binary;
+}
+
 export function createCliFixture() {
+  const binary = testBinary();
   const home = mkdtempSync(join(tmpdir(), "skills-registry-cli-"));
   const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, TMPDIR: home };
   for (const key of Object.keys(env)) {
@@ -37,13 +42,13 @@ export function createCliFixture() {
   }
 
   function cli(args: string[], extraEnv?: NodeJS.ProcessEnv) {
-    const result = run(process.execPath, [entry, ...args], home, extraEnv);
+    const result = run(binary, args, home, extraEnv);
     expect(result.status, result.stderr || result.stdout).toBe(0);
     return result.stdout;
   }
 
   function cliFails(args: string[], code: string, extraEnv?: NodeJS.ProcessEnv) {
-    const result = run(process.execPath, [entry, ...args], home, extraEnv);
+    const result = run(binary, args, home, extraEnv);
     expect(result.status, result.stdout).not.toBe(0);
     expect(result.stderr).toContain(code);
     return result.stdout;

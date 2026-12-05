@@ -19,7 +19,6 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        node: ["24", "26"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
@@ -28,11 +27,9 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
         with:
-          install_args: node@${{ matrix.node }} bun
-      - run: mise exec node@${{ matrix.node }} -- node --version
-      - run: mise exec node@${{ matrix.node }} -- bun ci --ignore-scripts
-      - run: mise exec node@${{ matrix.node }} -- bun run check
-      - run: mise exec node@${{ matrix.node }} -- bun run check:package
+          install_args: node bun
+      - run: bun ci --ignore-scripts
+      - run: bun run check
 
   hygiene:
     runs-on: ubuntu-latest

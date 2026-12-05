@@ -1,34 +1,21 @@
 {
   "name": "@hiro5409/skills-registry",
   "version": "0.2.2",
+  "private": true,
   "description": "Opinionated, one-way personal agent skills distribution CLI backed by mise copy-mode dotfile groups.",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Hiro5409/skills-registry.git"
   },
-  "bin": {
-    "skills-registry": "bin/skills-registry"
-  },
-  "files": [
-    "bin",
-    "dist",
-    "skill"
-  ],
   "type": "module",
-  "publishConfig": {
-    "access": "public"
-  },
   "scripts": {
-    "dev": "vp pack --logLevel silent && node dist/main.mjs",
-    "build": "vp pack",
     "test": "vp test",
-    "check": "vp check && vp test && knip && vp pack && publint",
+    "check": "vp check && vp test && knip",
     "lint": "vp lint",
     "format": "vp fmt",
     "format:check": "vp fmt --check",
-    "check:package": "node scripts/check-package.ts",
-    "prepack": "vp pack"
+    "package": "node scripts/package.ts"
   },
   "dependencies": {
     "gunshi": "^0.37.3",
@@ -38,7 +25,6 @@
   "devDependencies": {
     "@types/node": "24.19.4",
     "knip": "6.48.0",
-    "publint": "0.3.25",
     "typescript": "7.0.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.0.0-rc.0",
     "vite-plus": "1.0.0-rc.0"
@@ -53,8 +39,5 @@
       "version": "1.4.5",
       "onFail": "download"
     }
-  },
-  "engines": {
-    "node": ">=24.11.0"
   }
 }

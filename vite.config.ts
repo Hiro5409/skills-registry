@@ -60,20 +60,11 @@ export default defineConfig({
       "unicorn/prefer-node-protocol": "error",
     },
   },
-  pack: {
-    deps: {
-      resolveDepSubpath: false,
-    },
-    dts: false,
-    entry: ["src/main.ts"],
-    format: ["esm"],
-    platform: "node",
-    sourcemap: true,
-  },
   staged: {
     "*.{js,json,jsonc,md,ts,yaml,yml}": "vp check --fix",
   },
   test: {
+    globalSetup: ["src/test/global-setup.ts"],
     env: {
       GIT_CONFIG_GLOBAL: "/dev/null",
       GIT_CONFIG_NOSYSTEM: "1",

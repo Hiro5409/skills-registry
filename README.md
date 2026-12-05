@@ -4,10 +4,10 @@
 
 ## Install
 
-With Node.js 24.11+, mise 2026.11.8+, and Git on your PATH, install the CLI.
+With mise 2026.11.8+ and Git on your PATH, install the CLI from GitHub Releases. Builds are published for macOS arm64 and Linux x64 and arm64.
 
 ```sh
-npm install -g @hiro5409/skills-registry
+mise use -g github:Hiro5409/skills-registry
 ```
 
 ## First sync
