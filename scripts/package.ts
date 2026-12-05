@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +27,7 @@ export function stage(platform: string, dir: string) {
   cpSync(join(root, "skill", "skills-registry"), join(dir, "skill", "skills-registry"), {
     recursive: true,
   });
+  copyFileSync(join(root, "LICENSE"), join(dir, "LICENSE"));
 }
 
 if (import.meta.main) {
@@ -41,8 +42,7 @@ if (import.meta.main) {
         join(outDir, `skills-registry-${platform}.tar.gz`),
         "-C",
         dir,
-        "skills-registry",
-        "skill",
+        ...readdirSync(dir),
       ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
