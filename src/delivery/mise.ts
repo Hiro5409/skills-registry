@@ -98,16 +98,13 @@ function dotStatus(mise: Mise) {
     ["dot", "status", "--json"],
     v.looseObject({
       files: v.array(v.looseObject({ target: v.string(), state: v.string() })),
-      orphaned: v.optional(
-        v.array(v.looseObject({ target: v.string(), group: v.string(), state: v.string() })),
-        [],
-      ),
+      orphaned: v.optional(v.array(v.looseObject({ target: v.string(), state: v.string() })), []),
     }),
   );
 }
 
-export function orphanedFiles(mise: Mise): { target: string; group: string }[] {
-  return dotStatus(mise).orphaned;
+export function orphanedFiles(mise: Mise): string[] {
+  return dotStatus(mise).orphaned.map((entry) => entry.target);
 }
 
 export function leftovers(mise: Mise): string[] {

@@ -1,6 +1,5 @@
 import { spawnSync } from "node:child_process";
 import {
-  chmodSync,
   cpSync,
   existsSync,
   mkdtempSync,
@@ -15,7 +14,7 @@ import { join } from "node:path";
 import { RegistryError } from "../errors.ts";
 import { SELF_SKILL_NAME } from "../paths.ts";
 import { auditSkillDir, repoRoot } from "./audit.ts";
-import { isRecord, normalizeIntakeFrontmatter, parseFrontmatter } from "./frontmatter.ts";
+import { normalizeIntakeFrontmatter } from "./frontmatter.ts";
 
 export interface IntakeResult {
   destDir: string;
@@ -30,29 +29,6 @@ function run(command: string, args: string[]) {
     });
   }
   return result;
-}
-
-// gh skill install writes every file without its executable bit; restore it from the upstream tree.
-function restoreExecutableBits(staged: string, sourceRepo: string): void {
-  const metadata = parseFrontmatter(readFileSync(join(staged, "SKILL.md"), "utf8"))?.["metadata"];
-  const upstream = isRecord(metadata) ? metadata["upstream"] : undefined;
-  const treeSha = isRecord(upstream) ? upstream["github-tree-sha"] : undefined;
-  if (typeof treeSha !== "string") return;
-  const tree = run("gh", [
-    "api",
-    `repos/${sourceRepo}/git/trees/${treeSha}?recursive=1`,
-    "--jq",
-    '.tree[] | select(.mode == "100755") | .path',
-  ]);
-  if (tree.status !== 0) {
-    throw new RegistryError(
-      "EXTERNAL_COMMAND_ERROR",
-      `Failed to read file modes of ${sourceRepo}:\n${tree.stderr.trim()}`,
-    );
-  }
-  for (const path of tree.stdout.split("\n").filter(Boolean)) {
-    chmodSync(join(staged, path), 0o755);
-  }
 }
 
 export function runIntake(
@@ -106,7 +82,6 @@ export function runIntake(
     const staged = join(stage, name);
     const skillMd = join(staged, "SKILL.md");
     writeFileSync(skillMd, normalizeIntakeFrontmatter(readFileSync(skillMd, "utf8")));
-    restoreExecutableBits(staged, sourceRepo);
     const findings = auditSkillDir(staged);
     if (findings.length > 0) {
       throw new RegistryError(

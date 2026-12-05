@@ -8,7 +8,7 @@ import {
   rmSync,
   writeSync,
 } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { dirname, join } from "node:path";
 
 import { RegistryError } from "../errors.ts";
 import { loadManifest } from "../manifest/manifest.ts";
@@ -56,22 +56,18 @@ function withLock<T>(fn: () => T): T {
 }
 
 // mise prunes a removed skill's files and nested folders but leaves the skill folder itself.
-function removeEmptySkillDirs(
-  pruned: readonly { target: string; group: string }[],
-  targetPaths: Readonly<Record<string, { path: string }>>,
-): string[] {
-  const skillDirs = new Set<string>();
+function removeEmptySkillDirs(pruned: readonly string[], targetPaths: readonly string[]): string[] {
+  const roots = new Set(targetPaths.map(expandPath));
+  const removed = new Set<string>();
   for (const file of pruned) {
-    const root = targetPaths[file.group]?.path;
-    if (root === undefined) continue;
-    const base = expandPath(root);
-    skillDirs.add(join(base, relative(base, expandPath(file.target)).split(sep)[0] ?? ""));
+    let dir = dirname(expandPath(file));
+    while (!roots.has(dir) && existsSync(dir) && readdirSync(dir).length === 0) {
+      rmdirSync(dir);
+      removed.add(dir);
+      dir = dirname(dir);
+    }
   }
-  return [...skillDirs].filter((dir) => {
-    if (!existsSync(dir) || readdirSync(dir).length > 0) return false;
-    rmdirSync(dir);
-    return true;
-  });
+  return [...removed];
 }
 
 export function runSync(options: SyncOptions): SyncResult {
@@ -119,7 +115,10 @@ export function runSync(options: SyncOptions): SyncResult {
       }
       return {
         ...result,
-        removedEmptyDirs: removeEmptySkillDirs(pruned, manifest.targets),
+        removedEmptyDirs: removeEmptySkillDirs(
+          pruned,
+          Object.values(manifest.targets).map((target) => target.path),
+        ),
       };
     }),
   );
