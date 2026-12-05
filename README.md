@@ -18,4 +18,4 @@ Use the [example manifest](examples/registry.json) to create a `registry.json`. 
 skills-registry sync --config registry.json --profile personal --dry-run
 ```
 
-Review the planned changes, then run the same command without `--dry-run` to apply them.
+Each skill folder a profile declares belongs to the registry, and the first sync replaces what it holds. Review the planned changes, then run the same command without `--dry-run` to apply them.

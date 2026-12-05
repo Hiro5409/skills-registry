@@ -1,18 +1,16 @@
 export type ErrorCode =
   | "INVALID_ARGUMENT"
-  | "MANIFEST_NOT_FOUND"
   | "MANIFEST_INVALID"
   | "PROFILE_ERROR"
   | "SKILL_NOT_FOUND"
-  | "SKILL_AMBIGUOUS"
-  | "COLLISION_ERROR"
   | "EDITED_COPY"
-  | "PRUNE_FAILED"
+  | "NOT_CLEAN"
   | "MISE_ERROR"
   | "EXTERNAL_COMMAND_ERROR"
   | "AUDIT_FAILED"
-  | "IO_ERROR"
-  | "UNEXPECTED";
+  | "IO_ERROR";
+
+const USAGE_ERRORS = new Set<ErrorCode>(["INVALID_ARGUMENT", "MANIFEST_INVALID", "PROFILE_ERROR"]);
 
 export class RegistryError extends Error {
   readonly code: ErrorCode;
@@ -26,27 +24,25 @@ export class RegistryError extends Error {
   }
 
   get exitCode(): number {
-    switch (this.code) {
-      case "INVALID_ARGUMENT":
-      case "MANIFEST_NOT_FOUND":
-      case "MANIFEST_INVALID":
-      case "PROFILE_ERROR":
-        return 2;
-      case "SKILL_NOT_FOUND":
-      case "SKILL_AMBIGUOUS":
-      case "COLLISION_ERROR":
-      case "EDITED_COPY":
-      case "PRUNE_FAILED":
-      case "MISE_ERROR":
-      case "EXTERNAL_COMMAND_ERROR":
-      case "AUDIT_FAILED":
-      case "IO_ERROR":
-      case "UNEXPECTED":
-        return 1;
-    }
+    return USAGE_ERRORS.has(this.code) ? 2 : 1;
   }
 }
 
-export function invalidArgument(message: string, hint?: string): never {
-  throw new RegistryError("INVALID_ARGUMENT", message, { hint });
+export function invalidArgument(message: string): never {
+  throw new RegistryError("INVALID_ARGUMENT", message);
+}
+
+export function printError(error: unknown): number {
+  if (!(error instanceof RegistryError)) {
+    const message =
+      error instanceof AggregateError
+        ? "Invalid command or arguments. Run the command with --help."
+        : error instanceof Error
+          ? error.message
+          : String(error);
+    console.error(message);
+    return error instanceof AggregateError ? 2 : 1;
+  }
+  console.error(`${error.code}: ${error.message}${error.hint ? `\nHint: ${error.hint}` : ""}`);
+  return error.exitCode;
 }

@@ -1,6 +1,6 @@
 {
   "name": "@hiro5409/skills-registry",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Opinionated, one-way personal agent skills distribution CLI backed by mise copy-mode dotfile groups.",
   "license": "MIT",
   "repository": {
@@ -31,7 +31,6 @@
     "prepack": "vp pack"
   },
   "dependencies": {
-    "@valibot/to-json-schema": "^1.5.0",
     "gunshi": "^0.37.3",
     "valibot": "^1.5.0",
     "yaml": "^2.8.0"

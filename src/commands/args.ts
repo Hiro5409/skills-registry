@@ -1,7 +1,6 @@
-import { args, choice, multiple, short, string, withDefault } from "gunshi/combinators";
+import { args, string } from "gunshi/combinators";
 
 import { invalidArgument } from "../errors.ts";
-import type { TargetOs } from "../manifest/schema.ts";
 
 export const configArg = args({
   config: string({
@@ -9,37 +8,19 @@ export const configArg = args({
   }),
 });
 
-export const formatArg = args({
-  format: withDefault(
-    short(choice(["text", "json"] as const, { description: "Output format" }), "f"),
-    "text",
-  ),
-});
-
 export const profileArg = args({
-  profile: string({
-    description: "Profile name (or set SKILLS_REGISTRY_PROFILE; never reads MISE_ENV)",
-  }),
+  profile: string({ description: "Profile name (default: $SKILLS_REGISTRY_PROFILE)" }),
 });
 
-export const osMultiArg = args({
-  os: multiple(choice(["macos", "linux"] as const, { description: "Restrict to OS (repeatable)" })),
+export const repoArg = args({
+  repo: string({ description: "Path to the skills repository (default: current git root)" }),
 });
 
-export function extraPositionals(ctx: { positionals: string[]; commandPath: string[] }): string[] {
+export function positionals(ctx: { positionals: string[]; commandPath: string[] }): string[] {
   return ctx.positionals.slice(ctx.commandPath.length);
 }
 
-export function assertNoPositionals(ctx: { positionals: string[]; commandPath: string[] }): void {
-  const extra = extraPositionals(ctx);
-  if (extra.length > 0) {
-    invalidArgument(`Unexpected positional arguments: ${extra.join(", ")}`);
-  }
-}
-
-export function parseOsFlags(
-  raw: readonly ("macos" | "linux")[] | undefined,
-): TargetOs[] | undefined {
-  if (!raw || raw.length === 0) return undefined;
-  return [...new Set(raw)];
+export function noPositionals(ctx: { positionals: string[]; commandPath: string[] }): void {
+  const extra = positionals(ctx);
+  if (extra.length > 0) invalidArgument(`Unexpected arguments: ${extra.join(" ")}`);
 }

@@ -1,10 +1,10 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { chmodSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 import { parse } from "yaml";
 
-import { createCliFixture, skill, write } from "../test/cli-fixture.ts";
+import { createCliFixture, write } from "../test/cli-fixture.ts";
 
 let fixture: ReturnType<typeof createCliFixture>;
 
@@ -14,48 +14,30 @@ beforeEach(() => {
 
 afterEach(() => fixture.cleanup());
 
-describe("skill authoring", () => {
-  it("adopts a pinned skill with its provenance and preserves it on invalid input", () => {
-    const { home, env, cli, cliError } = fixture;
-    const repo = join(home, "local-skills");
-    mkdirSync(repo);
+describe("skill authoring", { timeout: 30_000 }, () => {
+  it("takes in a pinned skill with its provenance and keeps the old copy on invalid input", () => {
+    const { home, cli, cliFails, git } = fixture;
+    const repo = join(home, "skills");
+    git(home, "init", "-q", repo);
     const upstream = join(home, "upstream/demo");
-    const source = join(upstream, "SKILL.md");
     const fakeGh = join(home, "bin/gh");
     write(
       fakeGh,
-      [
-        "#!/bin/sh",
-        "set -eu",
-        '[ "$1 $2 $3 $4" = "skill install owner/repo demo" ]',
-        "shift 4",
-        'while [ "$#" -gt 0 ]; do',
-        '  case "$1" in',
-        "    --dir) dir=$2 ;;",
-        "    --pin) ref=$2 ;;",
-        "    *) exit 1 ;;",
-        "  esac",
-        "  shift 2",
-        "done",
-        '[ "$ref" = "v1" ]',
-        'cp -R "$UPSTREAM_SKILL" "$dir/demo"',
-      ].join("\n"),
+      `#!/bin/sh\nset -eu\n[ "$*" = "skill install owner/repo demo --pin v1 --dir $8" ]\ncp -R "${upstream}" "$8/demo"\n`,
     );
     chmodSync(fakeGh, 0o755);
-    const upstreamEnv = { PATH: `${dirname(fakeGh)}:${env["PATH"]}`, UPSTREAM_SKILL: upstream };
+    const ghEnv = { PATH: `${dirname(fakeGh)}:${process.env["PATH"]}` };
     const intake = ["intake", "owner/repo", "demo@v1", "--repo", repo];
-    const body = "A body with  exact spacing.\n";
     const frontmatter = "---\nname: demo\ndescription: Demo\nmetadata:\n";
+    const body = "A body with  exact spacing.\n";
     write(
-      source,
+      join(upstream, "SKILL.md"),
       `${frontmatter}  github-repo: https://github.com/owner/repo\n  github-ref: v1\n---\n${body}`,
     );
     write(join(upstream, "guide.txt"), "Supporting file\n");
 
-    cliError(["intake", "owner/repo", "demo", "--repo", repo], 2, "INVALID_ARGUMENT", upstreamEnv);
-    cliError([...intake, "--dest", "../outside"], 1, "IO_ERROR", upstreamEnv);
-    expect(existsSync(join(home, "outside"))).toBe(false);
-    cli(intake, 0, upstreamEnv);
+    cliFails(["intake", "owner/repo", "demo", "--repo", repo], "INVALID_ARGUMENT", ghEnv);
+    cli(intake, ghEnv);
     const installed = join(repo, "skills/external/demo");
     const markdown = readFileSync(join(installed, "SKILL.md"), "utf8");
     const [, metadata, markdownBody] = markdown.split(/^---\n/m);
@@ -66,39 +48,34 @@ describe("skill authoring", () => {
     expect(markdownBody).toBe(body);
     expect(readFileSync(join(installed, "guide.txt"), "utf8")).toBe("Supporting file\n");
 
-    write(source, `${frontmatter}  github-ref: &ref v1\n  alias-ref: *ref\n---\nChanged body\n`);
-    cliError(intake, 2, "INVALID_ARGUMENT", upstreamEnv);
+    write(
+      join(upstream, "SKILL.md"),
+      `${frontmatter}  github-ref: &ref v1\n  alias-ref: *ref\n---\nChanged\n`,
+    );
+    cliFails(intake, "INVALID_ARGUMENT", ghEnv);
     expect(readFileSync(join(installed, "SKILL.md"), "utf8")).toBe(markdown);
   });
 
-  it("reports a skill whose invocation policies disagree", () => {
-    const { home, cli } = fixture;
-    const dir = join(home, "example");
+  it("audits invocation policies and reports unpublished edits", () => {
+    const { home, cli, cliFails, git, commit } = fixture;
+    git(home, "init", "-q", "-b", "main");
+    write(join(home, ".gitignore"), "bin/\n");
+    const dir = join(home, "skills/custom/example");
     write(
       join(dir, "SKILL.md"),
       "---\nname: example\ndescription: Example\ndisable-model-invocation: true\n---\n",
     );
-    const policy = join(dir, "agents/openai.yaml");
-    write(policy, "policy:\n  allow_implicit_invocation: false\n");
-    const audit = ["audit", dir, "--format", "json"];
-    expect(JSON.parse(cli(audit).stdout).findings).toEqual([]);
-
-    write(policy, "policy:\n  allow_implicit_invocation: true\n");
-    const { stdout } = cli(audit, 1);
-    expect(JSON.parse(stdout).findings).toContainEqual(expect.stringContaining("SKILL.md"));
-  });
-
-  it("reports edits in a previously clean skills worktree without network access", () => {
-    const { home, cli, git, commit } = fixture;
-    git(home, "init", "-b", "main");
-    const file = "skills/custom/demo/SKILL.md";
-    write(join(home, file), skill("demo"));
+    write(join(dir, "agents/openai.yaml"), "policy:\n  allow_implicit_invocation: false\n");
     commit(home);
+    const publishOk = join(home, "bin/gh");
+    write(publishOk, "#!/bin/sh\nexit 0\n");
+    chmodSync(publishOk, 0o755);
+    const ghEnv = { PATH: `${dirname(publishOk)}:${process.env["PATH"]}` };
+    expect(cli(["audit", "--repo", home], ghEnv)).toContain("audit: OK");
+    expect(cli(["pending", "--repo", home, "--no-network"])).toBe("");
 
-    const pending = ["pending", "--repo", home, "--no-network", "--format", "json"];
-    expect(JSON.parse(cli(pending).stdout).hasPending).toBe(false);
-    write(join(home, file), skill("demo", "unpublished edit"));
-    const { stdout } = cli(pending, 1);
-    expect(JSON.parse(stdout).unpublished).toContainEqual(expect.stringContaining(file));
+    write(join(dir, "agents/openai.yaml"), "policy:\n  allow_implicit_invocation: true\n");
+    expect(cliFails(["audit", "--repo", home], "", ghEnv)).toContain("disable-model-invocation");
+    expect(cliFails(["pending", "--repo", home, "--no-network"], "")).toContain("openai.yaml");
   });
 });

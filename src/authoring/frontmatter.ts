@@ -107,14 +107,6 @@ export function normalizeIntakeFrontmatter(skillMdText: string): string {
       hint: "Expand YAML anchors and aliases in SKILL.md frontmatter before running intake.",
     });
   }
-  const verified = parseDocument(serialized);
-  if (verified.errors.length > 0 || !isMap(verified.contents)) {
-    throw new RegistryError(
-      "AUDIT_FAILED",
-      "Normalized SKILL.md frontmatter failed YAML validation.",
-    );
-  }
-
   const normalizedYaml = eol === "\r\n" ? serialized.replaceAll("\n", "\r\n") : serialized;
   return `---${eol}${normalizedYaml}${eol}---${eol}${body}`;
 }
