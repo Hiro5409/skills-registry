@@ -1,4 +1,20 @@
-# skills-registry
+<p align="center">
+  <img src="./assets/skills-registry-hero.png" alt="skills-registry" width="100%">
+</p>
+
+<h1 align="center">skills-registry</h1>
+
+<p align="center">
+  <a href="https://github.com/Hiro5409/skills-registry/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Hiro5409/skills-registry" alt="Latest release">
+  </a>
+  <a href="https://github.com/Hiro5409/skills-registry/actions/workflows/ci.yml">
+    <img src="https://github.com/Hiro5409/skills-registry/actions/workflows/ci.yml/badge.svg" alt="CI">
+  </a>
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT">
+  </a>
+</p>
 
 `skills-registry` copies personal agent skills from a Git repository's published `main` to the agents you use. It keeps one source for your skills and lets each machine declare what it receives. [mise](https://mise.jdx.dev/) handles the copies.
 
