@@ -1,13 +1,13 @@
 import { define } from "gunshi";
 import { args, boolean, merge } from "gunshi/combinators";
 
-import { runSync } from "../delivery/sync.ts";
+import { runSync } from "../sync/sync.ts";
 import { configArg, noPositionals, profileArg } from "./args.ts";
 
 export function createSyncCommand(setExitCode: (code: number) => void) {
   return define({
     name: "sync",
-    description: "Fetch published main and deliver the profile's skills to its targets",
+    description: "Fetch published main and sync the profile's skills to its targets",
     args: merge(
       configArg,
       profileArg,
@@ -16,7 +16,7 @@ export function createSyncCommand(setExitCode: (code: number) => void) {
           short: "n",
           description: "Show planned changes without writing targets",
         }),
-        force: boolean({ description: "Overwrite or remove delivered copies that were edited" }),
+        force: boolean({ description: "Overwrite or remove managed skills that have local edits" }),
       }),
     ),
     run: (ctx) => {
@@ -28,11 +28,11 @@ export function createSyncCommand(setExitCode: (code: number) => void) {
         dryRun,
         force: ctx.values.force ?? false,
       });
-      if (result.editedCopies.length > 0) setExitCode(1);
+      if (result.localEdits.length > 0) setExitCode(1);
       const lines = [`sync${dryRun ? " (dry-run)" : ": OK"} (profile=${result.profile})`];
       lines.push(...result.actions.map((action) => `  ${action}`));
-      if (result.editedCopies.length > 0)
-        lines.push("Edited copies block this sync; see the lines marked edited.");
+      if (result.localEdits.length > 0)
+        lines.push("Local edits block this sync; see the lines marked edited.");
       if (result.removedEmptyDirs.length > 0)
         lines.push(`removed empty dirs: ${result.removedEmptyDirs.join(", ")}`);
       return lines.join("\n");

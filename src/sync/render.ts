@@ -1,9 +1,9 @@
-import type { DeliveryTarget } from "../manifest/resolve.ts";
+import type { ResolvedTarget } from "../manifest/resolve.ts";
 import { CHECKOUT } from "../paths.ts";
 
 const toml = (value: string) => JSON.stringify(value);
 
-export function renderMiseConfig(url: string, targets: readonly DeliveryTarget[] = []): string {
+export function renderMiseConfig(url: string, targets: readonly ResolvedTarget[] = []): string {
   const lines = [
     'min_version = "2026.11.8"',
     "",

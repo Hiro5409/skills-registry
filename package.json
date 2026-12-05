@@ -2,7 +2,7 @@
   "name": "@hiro5409/skills-registry",
   "version": "0.3.1",
   "private": true,
-  "description": "Opinionated, one-way personal agent skills distribution CLI backed by mise copy-mode dotfile groups.",
+  "description": "Opinionated one-way sync of personal agent skills, backed by mise copy-mode dotfile groups.",
   "license": "MIT",
   "repository": {
     "type": "git",

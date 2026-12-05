@@ -12,11 +12,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { RegistryError } from "../errors.ts";
-import { SELF_SKILL_NAME } from "../paths.ts";
+import { BUNDLED_SKILL_NAME } from "../paths.ts";
 import { auditSkillDir, repoRoot } from "./audit.ts";
-import { normalizeIntakeFrontmatter } from "./frontmatter.ts";
+import { normalizeVendoredFrontmatter } from "./frontmatter.ts";
 
-export interface IntakeResult {
+export interface VendorResult {
   destDir: string;
   diffStat: string;
 }
@@ -31,11 +31,11 @@ function run(command: string, args: string[]) {
   return result;
 }
 
-export function runIntake(
-  sourceRepo: string,
+export function runVendor(
+  upstream: string,
   skillSpec: string,
   explicitRepo?: string,
-): IntakeResult {
+): VendorResult {
   const at = skillSpec.lastIndexOf("@");
   const skill = at > 0 ? skillSpec.slice(0, at) : "";
   const ref = at > 0 ? skillSpec.slice(at + 1) : "";
@@ -44,18 +44,9 @@ export function runIntake(
   }
   const destBase = join(repoRoot(explicitRepo), "skills", "external");
 
-  const stage = mkdtempSync(join(tmpdir(), "skills-registry-intake-"));
+  const stage = mkdtempSync(join(tmpdir(), "skills-registry-vendor-"));
   try {
-    const install = run("gh", [
-      "skill",
-      "install",
-      sourceRepo,
-      skill,
-      "--pin",
-      ref,
-      "--dir",
-      stage,
-    ]);
+    const install = run("gh", ["skill", "install", upstream, skill, "--pin", ref, "--dir", stage]);
     if (install.status !== 0) {
       throw new RegistryError(
         "EXTERNAL_COMMAND_ERROR",
@@ -72,16 +63,16 @@ export function runIntake(
         `Expected one installed skill, found ${installed.length}.`,
       );
     }
-    if (name === SELF_SKILL_NAME) {
+    if (name === BUNDLED_SKILL_NAME) {
       throw new RegistryError(
         "AUDIT_FAILED",
-        `'${SELF_SKILL_NAME}' ships with the CLI and cannot be taken in.`,
+        `'${BUNDLED_SKILL_NAME}' ships with the CLI and cannot be vendored.`,
       );
     }
 
     const staged = join(stage, name);
     const skillMd = join(staged, "SKILL.md");
-    writeFileSync(skillMd, normalizeIntakeFrontmatter(readFileSync(skillMd, "utf8")));
+    writeFileSync(skillMd, normalizeVendoredFrontmatter(readFileSync(skillMd, "utf8")));
     const findings = auditSkillDir(staged);
     if (findings.length > 0) {
       throw new RegistryError(

@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import { RegistryError } from "../errors.ts";
-import { SELF_SKILL_NAME } from "../paths.ts";
+import { BUNDLED_SKILL_NAME } from "../paths.ts";
 import { isRecord, parseFrontmatter, parseYamlMapping } from "./frontmatter.ts";
 
 export const SKILL_ROOTS = ["skills/custom", "skills/external"] as const;
@@ -15,7 +15,7 @@ export function repoRoot(explicit: string | undefined): string {
   if (!root) {
     throw new RegistryError(
       "INVALID_ARGUMENT",
-      "Run inside the skills repository or pass --repo <path>.",
+      "Run inside the source repo or pass --repo <path>.",
     );
   }
   return root;
@@ -51,7 +51,7 @@ export function auditSkillDir(skillDir: string): string[] {
   return findings;
 }
 
-export function packageFindings(root: string): string[] {
+export function skillFindings(root: string): string[] {
   const findings: string[] = [];
   const seen = new Map<string, string>();
   for (const skillRoot of SKILL_ROOTS) {
@@ -68,9 +68,9 @@ export function packageFindings(root: string): string[] {
         },
       );
       if (tracked.status !== 0) findings.push(`${rel}: SKILL.md is not committed`);
-      if (entry.name === SELF_SKILL_NAME) {
+      if (entry.name === BUNDLED_SKILL_NAME) {
         findings.push(
-          `${rel}: '${SELF_SKILL_NAME}' ships with the CLI; remove it from the repository`,
+          `${rel}: '${BUNDLED_SKILL_NAME}' ships with the CLI; remove it from the repository`,
         );
       }
       const earlier = seen.get(entry.name);
@@ -84,7 +84,7 @@ export function packageFindings(root: string): string[] {
 
 export function runAudit(explicitRepo: string | undefined): string[] {
   const root = repoRoot(explicitRepo);
-  const findings = packageFindings(root);
+  const findings = skillFindings(root);
   const publish = spawnSync("gh", ["skill", "publish", "--dry-run"], {
     cwd: root,
     encoding: "utf8",

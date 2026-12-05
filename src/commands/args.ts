@@ -13,7 +13,7 @@ export const profileArg = args({
 });
 
 export const repoArg = args({
-  repo: string({ description: "Path to the skills repository (default: current git root)" }),
+  repo: string({ description: "Path to the source repo (default: current git root)" }),
 });
 
 export function positionals(ctx: { positionals: string[]; commandPath: string[] }): string[] {

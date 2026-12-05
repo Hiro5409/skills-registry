@@ -3,7 +3,7 @@ export type ErrorCode =
   | "MANIFEST_INVALID"
   | "PROFILE_ERROR"
   | "SKILL_NOT_FOUND"
-  | "EDITED_COPY"
+  | "LOCAL_EDIT"
   | "NOT_CLEAN"
   | "MISE_ERROR"
   | "EXTERNAL_COMMAND_ERROR"

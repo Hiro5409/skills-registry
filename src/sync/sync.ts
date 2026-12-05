@@ -10,12 +10,12 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 
+import { bundledSkillDir } from "../bundled-skill.ts";
 import { RegistryError } from "../errors.ts";
 import { loadManifest } from "../manifest/manifest.ts";
-import { resolveDelivery, resolveProfile, sourceUrl } from "../manifest/resolve.ts";
+import { resolveTargets, resolveProfile, sourceUrl } from "../manifest/resolve.ts";
 import { defaultRegistryPath, expandPath, stateRoot } from "../paths.ts";
-import { bundledSkillDir } from "../self-skill/bundled.ts";
-import { checkoutProblem, leftovers, orphanedFiles, withMise } from "./mise.ts";
+import { checkoutProblem, unappliedFiles, orphanedFiles, withMise } from "./mise.ts";
 import { renderMiseConfig } from "./render.ts";
 
 export interface SyncOptions {
@@ -28,11 +28,11 @@ export interface SyncOptions {
 export interface SyncResult {
   profile: string;
   actions: string[];
-  editedCopies: string[];
+  localEdits: string[];
   removedEmptyDirs: string[];
 }
 
-const EDITED_COPY = /\(\d+ edited since mise last wrote them\)/;
+const LOCAL_EDIT_LINE = /\(\d+ edited since mise last wrote them\)/;
 
 function withLock<T>(fn: () => T): T {
   mkdirSync(stateRoot(), { recursive: true });
@@ -82,7 +82,7 @@ export function runSync(options: SyncOptions): SyncResult {
       const problem = checkoutProblem(mise);
       if (problem) throw new RegistryError("MISE_ERROR", problem);
 
-      const targets = resolveDelivery(manifest, profile, bundledSkillDir());
+      const targets = resolveTargets(manifest, profile, bundledSkillDir());
       mise.writeConfig(renderMiseConfig(url, targets));
       const apply = ["dot", "apply", "--prune", ...(options.force ? ["--force"] : [])];
       const actions = mise
@@ -90,26 +90,26 @@ export function runSync(options: SyncOptions): SyncResult {
         .split("\n")
         .map((line) => line.trim())
         .filter(Boolean);
-      const editedCopies = options.force ? [] : actions.filter((line) => EDITED_COPY.test(line));
-      const result = { profile, actions, editedCopies, removedEmptyDirs: [] };
+      const localEdits = options.force ? [] : actions.filter((line) => LOCAL_EDIT_LINE.test(line));
+      const result = { profile, actions, localEdits, removedEmptyDirs: [] };
       if (options.dryRun) return result;
 
-      if (editedCopies.length > 0) {
+      if (localEdits.length > 0) {
         throw new RegistryError(
-          "EDITED_COPY",
-          `Delivered copies were edited after delivery:\n  - ${editedCopies.join("\n  - ")}`,
-          { hint: "Move the edits into the skills repository, or pass --force to overwrite them." },
+          "LOCAL_EDIT",
+          `Managed skills have local edits since the last sync:\n  - ${localEdits.join("\n  - ")}`,
+          { hint: "Move the edits into the source repo, or pass --force to overwrite them." },
         );
       }
       const pruned = orphanedFiles(mise);
       mise.ok([...apply, "--yes"]);
-      const remaining = leftovers(mise);
+      const remaining = unappliedFiles(mise);
       if (remaining.length > 0) {
         throw new RegistryError(
           "NOT_CLEAN",
           `Files remain that sync could not apply or remove:\n  - ${remaining.join("\n  - ")}`,
           {
-            hint: "Edited copies of removed skills stay until you move the edits or pass --force.",
+            hint: "Local edits to removed skills stay until you move them or pass --force.",
           },
         );
       }

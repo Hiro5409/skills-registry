@@ -33,7 +33,7 @@ function isNullishNode(node: unknown): boolean {
   return node === null || node === undefined || (isScalar(node) && node.value === null);
 }
 
-export function normalizeIntakeFrontmatter(skillMdText: string): string {
+export function normalizeVendoredFrontmatter(skillMdText: string): string {
   const match = FRONTMATTER_RE.exec(skillMdText);
   if (!match || match[1] === undefined || match[2] === undefined) {
     throw new RegistryError("AUDIT_FAILED", "SKILL.md is missing valid YAML frontmatter.");
@@ -104,7 +104,7 @@ export function normalizeIntakeFrontmatter(skillMdText: string): string {
     const detail = cause instanceof Error ? ` ${cause.message}` : "";
     throw new RegistryError("INVALID_ARGUMENT", `Cannot normalize SKILL.md frontmatter.${detail}`, {
       cause,
-      hint: "Expand YAML anchors and aliases in SKILL.md frontmatter before running intake.",
+      hint: "Expand YAML anchors and aliases in SKILL.md frontmatter before vendoring.",
     });
   }
   const normalizedYaml = eol === "\r\n" ? serialized.replaceAll("\n", "\r\n") : serialized;

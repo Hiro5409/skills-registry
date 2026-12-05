@@ -27,7 +27,7 @@ describe("skill authoring", { timeout: 30_000 }, () => {
     );
     chmodSync(fakeGh, 0o755);
     const ghEnv = { PATH: `${dirname(fakeGh)}:${process.env["PATH"]}` };
-    const intake = ["intake", "owner/repo", "demo@v1", "--repo", repo];
+    const vendor = ["vendor", "owner/repo", "demo@v1", "--repo", repo];
     const frontmatter = "---\nname: demo\ndescription: Demo\nmetadata:\n";
     const body = "A body with  exact spacing.\n";
     write(
@@ -36,8 +36,8 @@ describe("skill authoring", { timeout: 30_000 }, () => {
     );
     write(join(upstream, "guide.txt"), "Supporting file\n");
 
-    cliFails(["intake", "owner/repo", "demo", "--repo", repo], "INVALID_ARGUMENT", ghEnv);
-    cli(intake, ghEnv);
+    cliFails(["vendor", "owner/repo", "demo", "--repo", repo], "INVALID_ARGUMENT", ghEnv);
+    cli(vendor, ghEnv);
     const installed = join(repo, "skills/external/demo");
     const markdown = readFileSync(join(installed, "SKILL.md"), "utf8");
     const [, metadata, markdownBody] = markdown.split(/^---\n/m);
@@ -52,7 +52,7 @@ describe("skill authoring", { timeout: 30_000 }, () => {
       join(upstream, "SKILL.md"),
       `${frontmatter}  github-ref: &ref v1\n  alias-ref: *ref\n---\nChanged\n`,
     );
-    cliFails(intake, "INVALID_ARGUMENT", ghEnv);
+    cliFails(vendor, "INVALID_ARGUMENT", ghEnv);
     expect(readFileSync(join(installed, "SKILL.md"), "utf8")).toBe(markdown);
   });
 

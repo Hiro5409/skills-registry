@@ -2,10 +2,10 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { RegistryError } from "../errors.ts";
-import { CHECKOUT, expandPath, SELF_SKILL_NAME } from "../paths.ts";
+import { CHECKOUT, expandPath, BUNDLED_SKILL_NAME } from "../paths.ts";
 import type { Manifest } from "./manifest.ts";
 
-export interface DeliveryTarget {
+export interface ResolvedTarget {
   name: string;
   path: string;
   skills: Array<{ name: string; source: string; isGit: boolean }>;
@@ -34,29 +34,29 @@ export function sourceUrl(manifest: Manifest, profile: string): string {
 
 function assertNoReservedSkill(repoDir: string, roots: readonly string[]): void {
   const conflicts = roots
-    .map((root) => `${root}/${SELF_SKILL_NAME}`)
+    .map((root) => `${root}/${BUNDLED_SKILL_NAME}`)
     .filter((rel) => existsSync(join(repoDir, rel, "SKILL.md")));
   if (conflicts.length > 0) {
     throw new RegistryError(
       "MANIFEST_INVALID",
-      `The skills repository contains '${SELF_SKILL_NAME}' (${conflicts.join(", ")}), which ships with the CLI.`,
-      { hint: "Remove it from the skills repository." },
+      `The source repo contains '${BUNDLED_SKILL_NAME}' (${conflicts.join(", ")}), which ships with the CLI.`,
+      { hint: "Remove it from the source repo." },
     );
   }
 }
 
-export function resolveDelivery(
+export function resolveTargets(
   manifest: Manifest,
   profile: string,
-  selfSkillDir: string,
-): DeliveryTarget[] {
+  bundledDir: string,
+): ResolvedTarget[] {
   const checkout = expandPath(CHECKOUT);
   const { roots } = manifest.source;
   assertNoReservedSkill(checkout, roots);
 
   const missing = new Set<string>();
   const sourceOf = (name: string) => {
-    if (name === SELF_SKILL_NAME) return { source: selfSkillDir, isGit: false };
+    if (name === BUNDLED_SKILL_NAME) return { source: bundledDir, isGit: false };
     const matches = roots.filter((root) => existsSync(join(checkout, root, name, "SKILL.md")));
     if (matches.length !== 1) {
       missing.add(matches.length === 0 ? name : `${name} (in ${matches.join(", ")})`);
@@ -83,7 +83,7 @@ export function resolveDelivery(
     throw new RegistryError(
       "SKILL_NOT_FOUND",
       `Skills missing from published main or found under more than one root: ${[...missing].join(", ")}`,
-      { hint: "Run `skills-registry audit` in the skills repository." },
+      { hint: "Run `skills-registry audit` in the source repo." },
     );
   }
   return targets;

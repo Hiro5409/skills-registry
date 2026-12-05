@@ -1,7 +1,7 @@
 import { define } from "gunshi";
 import { merge } from "gunshi/combinators";
 
-import { runStatus } from "../delivery/status.ts";
+import { runStatus } from "../sync/status.ts";
 import { configArg, noPositionals, profileArg } from "./args.ts";
 
 export function createStatusCommand(setExitCode: (code: number) => void) {

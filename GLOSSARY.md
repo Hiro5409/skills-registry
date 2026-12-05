@@ -1,0 +1,81 @@
+# skills-registry
+
+One-way sync of personal agent skills from the source repo's published `main` to the folders agents read them from.
+
+## Repositories
+
+**Source repo**:
+The Git repository that holds the owner's skills. Only its published `main` is synced.
+_Avoid_: skills repository, canonical repository, personal skill repository
+
+**Upstream**:
+The third-party repository an external skill is vendored from.
+_Avoid_: source, origin
+
+**Published checkout**:
+The local clone of the source repo's published `main` that sync reads from.
+_Avoid_: delivery checkout, cache, mirror
+
+## Skills
+
+**Custom skill**:
+A skill written in the source repo.
+
+**External skill**:
+A skill vendored from an upstream at a pinned ref, with its provenance recorded.
+_Avoid_: imported skill, adopted skill
+
+**Bundled skill**:
+The `skills-registry` skill that ships with the CLI.
+_Avoid_: self-skill, reserved skill
+
+**Managed skill**:
+A skill folder in a target that a profile declares. skills-registry owns it and replaces whatever it held.
+_Avoid_: delivered copy, destination copy
+
+**Unmanaged skill**:
+A skill folder in a target that a profile does not declare. skills-registry leaves it alone.
+_Avoid_: installer-managed skill
+
+**Local edit**:
+A change made to a managed skill in its target after the last sync.
+_Avoid_: edited copy, drift
+
+## Manifest
+
+**Manifest**:
+The file that declares the source repo, targets, sets, and profiles.
+_Avoid_: config, registry
+
+**Target**:
+A folder agents read skills from.
+_Avoid_: destination, agent
+
+**Set**:
+A named list of skills declared together.
+_Avoid_: group, bundle
+
+**Profile**:
+What one kind of machine receives: the sets and skills for each target.
+_Avoid_: environment, host
+
+## Operations
+
+**Sync**:
+Making each target match the published checkout, including removing managed skills a profile no longer declares.
+_Avoid_: deliver, copy, distribute, install
+
+**Vendor**:
+Copying an external skill from its upstream at a pinned ref into the source repo, or moving its pin.
+_Avoid_: intake, adopt, import
+
+**Drift**:
+A target that differs from the published checkout.
+_Avoid_: using it for upstream changes
+
+**Outdated**:
+An external skill whose upstream has moved past its pin.
+_Avoid_: upstream drift
+
+**Unpublished work**:
+Changes in the source repo that are not on its published `main` yet.

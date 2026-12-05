@@ -7,8 +7,7 @@ import { noPositionals, repoArg } from "./args.ts";
 export function createPendingCommand(setExitCode: (code: number) => void) {
   return define({
     name: "pending",
-    description:
-      "List external skills that changed upstream and unpublished work in the skills repository",
+    description: "List outdated external skills and unpublished work in the source repo",
     args: merge(
       repoArg,
       args({
@@ -20,9 +19,12 @@ export function createPendingCommand(setExitCode: (code: number) => void) {
     ),
     run: (ctx) => {
       noPositionals(ctx);
-      const pending = runPending(ctx.values.repo, ctx.values.network !== false);
-      if (pending.length > 0) setExitCode(1);
-      return pending.join("\n");
+      const { outdated, unpublished } = runPending(ctx.values.repo, ctx.values.network !== false);
+      if (outdated.length + unpublished.length > 0) setExitCode(1);
+      return [
+        ...(outdated.length > 0 ? ["Outdated external skills:", ...outdated] : []),
+        ...(unpublished.length > 0 ? ["Unpublished work:", ...unpublished] : []),
+      ].join("\n");
     },
   });
 }

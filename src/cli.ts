@@ -3,15 +3,16 @@ import { renderHeader } from "gunshi/renderer";
 
 import { createAuditCommand } from "./commands/audit.ts";
 import { addCommand, removeCommand } from "./commands/edit.ts";
-import { intakeCommand } from "./commands/intake.ts";
 import { createPendingCommand } from "./commands/pending.ts";
 import { createStatusCommand } from "./commands/status.ts";
 import { createSyncCommand } from "./commands/sync.ts";
+import { vendorCommand } from "./commands/vendor.ts";
 import { invalidArgument, printError } from "./errors.ts";
 
 const root = define({
   name: "skills-registry",
-  description: "Deliver personal agent skills from a repository's published main, with mise",
+  description:
+    "One-way sync of personal agent skills from a source repo's published main, with mise",
   run: () => 'Run "skills-registry --help" for usage information.',
 });
 
@@ -32,7 +33,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
         status: createStatusCommand(setExitCode),
         add: addCommand,
         remove: removeCommand,
-        intake: intakeCommand,
+        vendor: vendorCommand,
         audit: createAuditCommand(setExitCode),
         pending: createPendingCommand(setExitCode),
       },

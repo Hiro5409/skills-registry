@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { RegistryError } from "../errors.ts";
-import { packageFindings, repoRoot, SKILL_ROOTS } from "./audit.ts";
+import { skillFindings, repoRoot, SKILL_ROOTS } from "./audit.ts";
 import { isRecord, parseFrontmatter } from "./frontmatter.ts";
 
 interface Upstream {
@@ -62,10 +62,10 @@ function upstreams(root: string): Upstream[] {
   return found;
 }
 
-function upstreamDrift(root: string): string[] {
+function outdatedSkills(root: string): string[] {
   const latestRef = new Map<string, string>();
   const trees = new Map<string, Map<string, string>>();
-  const drift: string[] = [];
+  const outdated: string[] = [];
   for (const skill of upstreams(root)) {
     const pinnedToTag = skill.ref.startsWith("refs/tags/");
     const refKey = `${skill.repo}:${pinnedToTag}`;
@@ -94,9 +94,11 @@ function upstreamDrift(root: string): string[] {
     const current = trees.get(treeKey)?.get(skill.directory);
     if (current === skill.treeSha) continue;
     const against = ref === "HEAD" ? "the default branch" : `release ${ref}`;
-    drift.push(`${skill.name} (${skill.repo}): ${current ? "differs" : "removed"} at ${against}`);
+    outdated.push(
+      `${skill.name} (${skill.repo}): ${current ? "differs" : "removed"} at ${against}`,
+    );
   }
-  return drift;
+  return outdated;
 }
 
 function unpublished(root: string, fetch: boolean): string[] {
@@ -110,14 +112,14 @@ function unpublished(root: string, fetch: boolean): string[] {
     const parts = [
       git(worktree, "status", "--short").stdout.trimEnd(),
       git(worktree, "log", "--oneline", "origin/main..HEAD").stdout.trimEnd(),
-      ...packageFindings(worktree),
+      ...skillFindings(worktree),
     ].filter(Boolean);
     if (parts.length > 0) entries.push(`== ${worktree}\n${parts.join("\n")}`);
   }
   return entries;
 }
 
-export function runPending(explicitRepo: string | undefined, network: boolean): string[] {
+export function runPending(explicitRepo: string | undefined, network: boolean) {
   const root = repoRoot(explicitRepo);
-  return [...(network ? upstreamDrift(root) : []), ...unpublished(root, network)];
+  return { outdated: network ? outdatedSkills(root) : [], unpublished: unpublished(root, network) };
 }

@@ -89,7 +89,7 @@ export function checkoutProblem(mise: Mise): string | undefined {
   const repo = repos.find((entry) => realPathAllowMissing(expandPath(entry.path)) === checkout);
   if (repo?.state === "current") return undefined;
   const detail = repo ? `${repo.state}${repo.reason ? `, ${repo.reason}` : ""}` : "missing";
-  return `Checkout ${CHECKOUT} is not current with published main (${detail}).`;
+  return `Published checkout ${CHECKOUT} is not current with published main (${detail}).`;
 }
 
 function dotStatus(mise: Mise) {
@@ -107,7 +107,7 @@ export function orphanedFiles(mise: Mise): string[] {
   return dotStatus(mise).orphaned.map((entry) => entry.target);
 }
 
-export function leftovers(mise: Mise): string[] {
+export function unappliedFiles(mise: Mise): string[] {
   const status = dotStatus(mise);
   return [...status.files.filter((file) => file.state !== "applied"), ...status.orphaned].map(
     (entry) => `${entry.target} (${entry.state})`,

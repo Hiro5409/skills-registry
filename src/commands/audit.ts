@@ -6,8 +6,7 @@ import { noPositionals, repoArg } from "./args.ts";
 export function createAuditCommand(setExitCode: (code: number) => void) {
   return define({
     name: "audit",
-    description:
-      "Check the skills repository's packages, names, invocation policies and gh skill publish",
+    description: "Check the source repo's skills, names, invocation policies and gh skill publish",
     args: repoArg,
     run: (ctx) => {
       noPositionals(ctx);

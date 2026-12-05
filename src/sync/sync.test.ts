@@ -13,8 +13,8 @@ beforeEach(() => {
 
 afterEach(() => fixture.cleanup());
 
-describe("skill delivery", { timeout: 30_000 }, () => {
-  it("delivers a profile's skills from published main and follows changes to it", () => {
+describe("skill sync", { timeout: 30_000 }, () => {
+  it("syncs a profile's skills from published main and follows changes to it", () => {
     const { home, cli, cliFails, commit } = fixture;
     const { config, source, sync, status } = createRegistryFixture(fixture);
     const alpha = join(home, "first/alpha/SKILL.md");
@@ -46,14 +46,14 @@ describe("skill delivery", { timeout: 30_000 }, () => {
     const { home, cli } = fixture;
     const { sync, status } = createRegistryFixture(fixture);
     write(join(home, "first/alpha/SKILL.md"), skill("alpha"));
-    write(join(home, "first/beta/SKILL.md"), skill("beta", "an older delivery"));
+    write(join(home, "first/beta/SKILL.md"), skill("beta", "an older version"));
 
     cli(sync("personal"));
     expect(readFileSync(join(home, "first/beta/SKILL.md"), "utf8")).toBe(skill("beta"));
     expect(cli(status("personal"))).toContain("status: OK");
   });
 
-  it("keeps edits to delivered copies until forced", () => {
+  it("keeps local edits to managed skills until forced", () => {
     const { home, cli, cliFails } = fixture;
     const { config, sync } = createRegistryFixture(fixture);
     cli(sync("personal"));
@@ -61,7 +61,7 @@ describe("skill delivery", { timeout: 30_000 }, () => {
     const edited = skill("beta", "an edit made in place");
     write(beta, edited);
 
-    cliFails(sync("personal"), "EDITED_COPY");
+    cliFails(sync("personal"), "LOCAL_EDIT");
     expect(readFileSync(beta, "utf8")).toBe(edited);
 
     cli(["remove", "beta", "--config", config, "--set", "common"]);

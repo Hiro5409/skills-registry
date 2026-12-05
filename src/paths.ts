@@ -6,7 +6,7 @@ import { basename, dirname, isAbsolute, join, relative, resolve } from "node:pat
 import { RegistryError } from "./errors.ts";
 
 export const CHECKOUT = "~/.local/share/skills-registry";
-export const SELF_SKILL_NAME = "skills-registry";
+export const BUNDLED_SKILL_NAME = "skills-registry";
 
 function home(): string {
   return resolve(process.env["HOME"] || homedir());

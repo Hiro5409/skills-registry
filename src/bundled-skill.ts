@@ -1,7 +1,7 @@
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { RegistryError } from "../errors.ts";
+import { RegistryError } from "./errors.ts";
 
 // A release keeps the skill next to the executable.
 export function bundledSkillDir(): string {
