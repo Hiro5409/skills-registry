@@ -1,6 +1,6 @@
 {
   "name": "@hiro5409/skills-registry",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "private": true,
   "description": "Opinionated one-way sync of personal agent skills, backed by mise copy-mode dotfile groups.",
   "license": "MIT",
