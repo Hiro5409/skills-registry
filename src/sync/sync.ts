@@ -1,13 +1,4 @@
-import {
-  closeSync,
-  existsSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  rmdirSync,
-  rmSync,
-  writeSync,
-} from "node:fs";
+import { existsSync, readdirSync, rmdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import { bundledSkillDir } from "../bundled-skill.ts";
@@ -15,6 +6,7 @@ import { RegistryError } from "../errors.ts";
 import { loadManifest } from "../manifest/manifest.ts";
 import { resolveTargets, resolveProfile, sourceUrl } from "../manifest/resolve.ts";
 import { defaultRegistryPath, expandPath, stateRoot } from "../paths.ts";
+import { withLock } from "./lock.ts";
 import { checkoutProblem, unappliedFiles, orphanedFiles, withMise } from "./mise.ts";
 import { renderMiseConfig } from "./render.ts";
 
@@ -33,27 +25,6 @@ export interface SyncResult {
 }
 
 const LOCAL_EDIT_LINE = /\(\d+ edited since mise last wrote them\)/;
-
-function withLock<T>(fn: () => T): T {
-  mkdirSync(stateRoot(), { recursive: true });
-  const lock = join(stateRoot(), "sync.lock");
-  let fd: number;
-  try {
-    fd = openSync(lock, "wx");
-  } catch (cause) {
-    throw new RegistryError("IO_ERROR", `Another sync holds ${lock}.`, {
-      cause,
-      hint: `If no sync is running, remove ${lock} and retry.`,
-    });
-  }
-  try {
-    writeSync(fd, `${process.pid}\n`);
-    closeSync(fd);
-    return fn();
-  } finally {
-    rmSync(lock, { force: true });
-  }
-}
 
 // mise prunes a removed skill's files and nested folders but leaves the skill folder itself.
 function removeEmptySkillDirs(pruned: readonly string[], targetPaths: readonly string[]): string[] {
@@ -75,7 +46,7 @@ export function runSync(options: SyncOptions): SyncResult {
   const profile = resolveProfile(manifest, options.profile);
   const url = sourceUrl(manifest, profile);
 
-  return withLock(() =>
+  return withLock(join(stateRoot(), "sync.lock"), () =>
     withMise((mise) => {
       mise.writeConfig(renderMiseConfig(url));
       mise.ok(["bootstrap", "repos", "apply", "--yes"]);
