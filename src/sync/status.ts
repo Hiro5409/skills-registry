@@ -36,15 +36,15 @@ export function runStatus(options: { configPath?: string; profile?: string }): S
   }
 
   return withMise((mise) => {
+    mise.writeConfig(renderMiseConfig(setup.source));
+    const problem = checkoutProblem(mise);
+    if (problem) return { ...setup, problems: [problem], diff: "" };
+
     mise.writeConfig(
       renderMiseConfig(setup.source, resolveTargets(manifest, profile, bundledSkillDir())),
     );
-    const problems = [checkoutProblem(mise), ...unappliedFiles(mise)].filter(
-      (problem): problem is string => problem !== undefined,
-    );
-    const diff = mise.run(["dot", "diff"]);
-    if (diff.exitCode !== 0 || diff.stdout.trim())
-      problems.push("Targets differ from published main.");
-    return { ...setup, problems, diff: diff.stdout.trim() };
+    const problems = unappliedFiles(mise);
+    const diff = problems.length > 0 ? mise.run(["dot", "diff"]).stdout.trim() : "";
+    return { ...setup, problems, diff };
   });
 }

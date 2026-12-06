@@ -23,7 +23,7 @@ export function renderMiseConfig(url: string, targets: readonly ResolvedTarget[]
       `[dotfile_groups.${target.name}.entries]`,
       ...target.skills.map(
         (skill) =>
-          `${toml(`${target.path}/${skill.name}`)} = { source = ${toml(skill.source)}${skill.isGit ? ', manifest = "git"' : ""} }`,
+          `${toml(`${target.path}/${skill.name}`)} = { source = ${toml(skill.source)}${skill.exclude.length > 0 ? `, exclude = [${skill.exclude.map(toml).join(", ")}]` : ""} }`,
       ),
     );
   }
