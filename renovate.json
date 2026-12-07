@@ -1,4 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["github>Hiro5409/renovate-config"]
+  "extends": ["github>Hiro5409/renovate-config", "group:vitePlus"],
+  "packageRules": [
+    {
+      "description": "Group Vite+ with its core because a Vite+ minor release can change the core's major version.",
+      "extends": ["packages:vitePlus"],
+      "separateMajorMinor": false
+    }
+  ]
 }
