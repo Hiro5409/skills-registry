@@ -3,8 +3,9 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { RegistryError } from "../errors.ts";
-import { skillFindings, repoRoot, SKILL_ROOTS } from "./audit.ts";
-import { isRecord, parseFrontmatter } from "./frontmatter.ts";
+import { isRecord, parseFrontmatter } from "../frontmatter.ts";
+import { skillFindings } from "./audit.ts";
+import { repoRoot, SKILL_ROOTS } from "./repository.ts";
 
 interface Upstream {
   name: string;

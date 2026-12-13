@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import * as v from "valibot";
 
@@ -10,16 +11,13 @@ import {
   pathsOverlap,
   realPathAllowMissing,
 } from "../paths.ts";
+import { buildProfiles, resolveProfile } from "./profiles.ts";
+import type { Profile } from "./profiles.ts";
+import { SkillList } from "./refs.ts";
 
 const Name = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9_-]*$/, "Must match ^[a-z][a-z0-9_-]*$"));
-const SkillName = v.pipe(
-  v.string(),
-  v.regex(/^[a-z0-9][a-z0-9._-]*$/, "Must match ^[a-z0-9][a-z0-9._-]*$"),
-);
-const SkillList = v.array(SkillName);
-
 const ManifestSchema = v.strictObject({
-  source: v.strictObject({
+  repository: v.strictObject({
     url: v.pipe(v.string(), v.minLength(1)),
     roots: v.pipe(v.array(v.pipe(v.string(), v.minLength(1))), v.minLength(1)),
   }),
@@ -33,7 +31,7 @@ const ManifestSchema = v.strictObject({
   profiles: v.record(
     Name,
     v.strictObject({
-      source_url: v.optional(v.pipe(v.string(), v.minLength(1))),
+      repository_url: v.optional(v.pipe(v.string(), v.minLength(1))),
       targets: v.record(
         Name,
         v.strictObject({ sets: v.optional(v.array(Name)), skills: v.optional(SkillList) }),
@@ -44,43 +42,53 @@ const ManifestSchema = v.strictObject({
 
 export type Manifest = v.InferOutput<typeof ManifestSchema>;
 
-function semanticErrors(manifest: Manifest): string[] {
-  const errors: string[] = [];
+function checkPaths(manifest: Manifest, profiles: Iterable<Profile>) {
   const checkout = realPathAllowMissing(expandPath(CHECKOUT));
   for (const [name, target] of Object.entries(manifest.targets)) {
     if (pathsOverlap(realPathAllowMissing(expandPath(target.path)), checkout)) {
-      errors.push(`targets.${name}.path overlaps the published checkout ${checkout}`);
+      throw new RegistryError(
+        "MANIFEST_INVALID",
+        `targets.${name}.path overlaps the published checkout ${checkout}`,
+      );
     }
   }
-  for (const [pname, profile] of Object.entries(manifest.profiles)) {
-    for (const [tname, entry] of Object.entries(profile.targets)) {
-      if (!(tname in manifest.targets)) {
-        errors.push(`profiles.${pname}.targets.${tname}: unknown target`);
-      }
-      for (const set of entry.sets ?? []) {
-        if (!(set in manifest.sets))
-          errors.push(`profiles.${pname}.targets.${tname}: unknown set '${set}'`);
+  for (const profile of profiles) {
+    const owners = new Map<string, string>();
+    for (const target of profile.targets) {
+      const root = expandPath(target.path);
+      for (const skill of target.skills) {
+        const dest = realPathAllowMissing(join(root, skill.name));
+        const owner = owners.get(dest);
+        const ref = `${skill.kind}:${skill.name}`;
+        if (owner && owner !== ref) {
+          throw new RegistryError(
+            "MANIFEST_INVALID",
+            `profiles.${profile.name}.targets.${target.name}: ${owner} and ${ref} both own ${dest}`,
+          );
+        }
+        owners.set(dest, ref);
       }
     }
   }
-  return errors;
 }
 
-function parse(raw: unknown): Manifest {
+function parse(raw: unknown) {
   const parsed = v.safeParse(ManifestSchema, raw);
-  const errors = parsed.success
-    ? semanticErrors(parsed.output)
-    : parsed.issues.map((issue) => `${v.getDotPath(issue) ?? "root"}: ${issue.message}`);
-  if (!parsed.success || errors.length > 0) {
+  if (!parsed.success) {
+    const errors = parsed.issues.map(
+      (issue) => `${v.getDotPath(issue) ?? "root"}: ${issue.message}`,
+    );
     throw new RegistryError(
       "MANIFEST_INVALID",
       `Invalid registry manifest:\n  - ${errors.join("\n  - ")}`,
     );
   }
-  return parsed.output;
+  const profiles = buildProfiles(parsed.output);
+  checkPaths(parsed.output, profiles.values());
+  return { manifest: parsed.output, profiles };
 }
 
-export function loadManifest(path: string): Manifest {
+export function loadManifest(path: string) {
   if (!existsSync(path)) {
     throw new RegistryError("MANIFEST_INVALID", `Manifest not found: ${path}`, {
       hint: "Create the manifest there or pass --config <path>.",
@@ -95,6 +103,15 @@ export function loadManifest(path: string): Manifest {
   return parse(raw);
 }
 
+export function loadProfile(path: string, explicit: string | undefined) {
+  const { manifest, profiles } = loadManifest(path);
+  const chosen = explicit?.trim() || process.env["SKILLS_REGISTRY_PROFILE"]?.trim();
+  return {
+    profile: resolveProfile(profiles, chosen),
+    targetPaths: Object.values(manifest.targets).map((target) => target.path),
+  };
+}
+
 const sortedUnique = (values: readonly string[]) => [...new Set(values)].sort();
 
 function sortedRecord<T, U>(record: Record<string, T>, map: (value: T) => U): Record<string, U> {
@@ -107,16 +124,16 @@ function sortedRecord<T, U>(record: Record<string, T>, map: (value: T) => U): Re
 
 export function saveManifest(path: string, manifest: Manifest): void {
   const canonical = parse({
-    source: manifest.source,
+    repository: manifest.repository,
     targets: sortedRecord(manifest.targets, (target) => target),
     sets: sortedRecord(manifest.sets, sortedUnique),
     profiles: sortedRecord(manifest.profiles, (profile) => ({
-      ...(profile.source_url ? { source_url: profile.source_url } : {}),
+      ...(profile.repository_url ? { repository_url: profile.repository_url } : {}),
       targets: sortedRecord(profile.targets, (entry) => ({
         ...(entry.sets?.length ? { sets: sortedUnique(entry.sets) } : {}),
         ...(entry.skills?.length ? { skills: sortedUnique(entry.skills) } : {}),
       })),
     })),
   });
-  atomicWriteText(path, `${JSON.stringify(canonical, null, 2)}\n`);
+  atomicWriteText(path, `${JSON.stringify(canonical.manifest, null, 2)}\n`);
 }

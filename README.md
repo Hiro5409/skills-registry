@@ -16,7 +16,7 @@
   </a>
 </p>
 
-`skills-registry` syncs personal agent skills one way from a Git repository's published `main` to the folders your agents read. It keeps one source for your skills and lets each machine declare what it receives. [mise](https://mise.jdx.dev/) does the copying.
+`skills-registry` syncs personal agent skills to the folders your agents read. Each machine selects a profile that declares skills from published `main`, the CLI package, or a local generator. [mise](https://mise.jdx.dev/) does the copying.
 
 ## Install
 
@@ -28,7 +28,7 @@ mise use -g github:Hiro5409/skills-registry
 
 ## Set up a machine
 
-Create the manifest at `~/.config/skills-registry/registry.json` from the [example](examples/registry.json): set the source URL and skill roots to your repository, then choose the targets and skills for each profile.
+Create the manifest at `~/.config/skills-registry/registry.json` from the [example](examples/registry.json): set `repository.url` and `repository.roots`, then choose the targets and skills for each profile. A profile can override the URL with `repository_url`.
 
 Select the machine's profile in its environment. On a machine where you edit skills, also point to the working clone of your source repo:
 
@@ -38,6 +38,28 @@ export SKILLS_REGISTRY_REPO=~/src/skills
 ```
 
 `skills-registry status` shows the profile, manifest, source repo and working clone in use.
+
+## Choose skills
+
+Use the same references in a set or a target's `skills` list.
+
+| Reference          | Source                         | Target folder      |
+| ------------------ | ------------------------------ | ------------------ |
+| `code-review`      | Source repo's published `main` | `code-review/`     |
+| `skills-registry`  | Bundled with this CLI          | `skills-registry/` |
+| `generated:astryx` | Global Astryx CLI              | `astryx/`          |
+
+### Optional Astryx skill
+
+Install Node.js and `npm:@astryxdesign/cli` in the machine's global mise configuration. Pin the same versions across machines when you want matching releases. Confirm that `mise which node` and `mise which astryx` resolve outside a project.
+
+The global Astryx CLI can maintain its own skill and links. Before handing those folders to skills-registry, review and back up any edits. Astryx's `astryx init --user --remove-agents` removes its managed computer skill and links and disables its automatic installation. Run it only if you want that removal. Keep project-specific `astryx-project` skills in their projects.
+
+```sh
+skills-registry add generated:astryx --profile personal --target codex
+```
+
+For a profile that selects it, `sync`, `sync --dry-run` and `status` each use the installed CLI’s public `@astryxdesign/cli/api` entry to call `init({ to, once: true })` in a temporary home. The API runs without the global CLI’s background installer. All selected targets share that run's output. A missing tool, unavailable API or invalid skill stops the operation before any target changes. A plain `astryx` selects a source repo skill. Each target can select only one of the two.
 
 ## First sync
 

@@ -9,6 +9,7 @@ import { RegistryError } from "../errors.ts";
 import { CHECKOUT, expandPath, realPathAllowMissing, stateRoot } from "../paths.ts";
 
 export interface Mise {
+  readonly dir: string;
   run(args: readonly string[]): { exitCode: number; stdout: string; stderr: string };
   ok(args: readonly string[]): string;
   writeConfig(content: string): void;
@@ -33,6 +34,7 @@ export function withMise<T>(fn: (mise: Mise) => T): T {
   });
 
   const mise: Mise = {
+    dir,
     run(args) {
       const result = spawnSync("mise", [...args], { cwd: dir, env, encoding: "utf8" });
       if (result.error) {

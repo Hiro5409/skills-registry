@@ -2,9 +2,9 @@ import { define } from "gunshi";
 import { args, merge, string } from "gunshi/combinators";
 
 import { invalidArgument } from "../errors.ts";
-import { loadManifest, saveManifest } from "../manifest/manifest.ts";
-import { addSkills, removeSkills } from "../manifest/mutate.ts";
-import type { Scope } from "../manifest/mutate.ts";
+import { addSkills, removeSkills } from "../manifest/edit.ts";
+import type { Scope } from "../manifest/edit.ts";
+import { loadManifest, saveManifest } from "../manifest/schema.ts";
 import { defaultRegistryPath } from "../paths.ts";
 import { configArg, positionals } from "./args.ts";
 
@@ -17,7 +17,7 @@ const scopeArgs = args({
 function editCommand(name: "add" | "remove", edit: typeof addSkills) {
   return define({
     name,
-    description: `${name === "add" ? "Add" : "Remove"} skills for a profile's target, or in a set: ${name} <skill>... --profile <p> --target <t> | --set <s>`,
+    description: `${name === "add" ? "Add" : "Remove"} skill references (names or generated:astryx): ${name} <ref>... --profile <p> --target <t> | --set <s>`,
     args: merge(configArg, scopeArgs),
     run: (ctx) => {
       const skills = positionals(ctx);
@@ -28,7 +28,7 @@ function editCommand(name: "add" | "remove", edit: typeof addSkills) {
       else if (!set && profile && target) scope = { profile, target };
       else invalidArgument("Pass --profile and --target, or --set.");
       const path = ctx.values.config ?? defaultRegistryPath();
-      saveManifest(path, edit(loadManifest(path), scope, skills));
+      saveManifest(path, edit(loadManifest(path).manifest, scope, skills));
       return `updated ${path}`;
     },
   });

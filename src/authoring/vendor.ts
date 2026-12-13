@@ -13,8 +13,9 @@ import { join } from "node:path";
 
 import { RegistryError } from "../errors.ts";
 import { BUNDLED_SKILL_NAME } from "../paths.ts";
-import { auditSkillDir, repoRoot } from "./audit.ts";
-import { normalizeVendoredFrontmatter } from "./frontmatter.ts";
+import { auditSkillDir } from "./audit.ts";
+import { normalizeVendoredFrontmatter } from "./normalize.ts";
+import { repoRoot } from "./repository.ts";
 
 export interface VendorResult {
   destDir: string;

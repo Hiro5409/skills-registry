@@ -1,26 +1,15 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 
-import { RegistryError } from "../errors.ts";
-import { BUNDLED_SKILL_NAME, workingClone } from "../paths.ts";
-import { isRecord, parseFrontmatter, parseYamlMapping } from "./frontmatter.ts";
-
-export const SKILL_ROOTS = ["skills/custom", "skills/external"] as const;
-
-export function repoRoot(explicit: string | undefined): string {
-  const configured = explicit ? resolve(explicit) : workingClone();
-  if (configured) return configured;
-  const result = spawnSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" });
-  const root = result.status === 0 ? result.stdout.trim() : "";
-  if (!root) {
-    throw new RegistryError(
-      "INVALID_ARGUMENT",
-      "Run inside the working clone, pass --repo <path>, or set SKILLS_REGISTRY_REPO.",
-    );
-  }
-  return root;
-}
+import {
+  invalidSkillFields,
+  isRecord,
+  parseFrontmatter,
+  parseYamlMapping,
+} from "../frontmatter.ts";
+import { BUNDLED_SKILL_NAME } from "../paths.ts";
+import { repoRoot, SKILL_ROOTS } from "./repository.ts";
 
 export function auditSkillDir(skillDir: string): string[] {
   const skillMd = join(skillDir, "SKILL.md");
@@ -28,9 +17,9 @@ export function auditSkillDir(skillDir: string): string[] {
   const frontmatter = parseFrontmatter(readFileSync(skillMd, "utf8"));
   if (!frontmatter) return [`${skillMd}: invalid or missing YAML frontmatter`];
 
-  const findings = ["name", "description"]
-    .filter((key) => !frontmatter[key])
-    .map((key) => `${skillMd}: missing frontmatter '${key}'`);
+  const findings = invalidSkillFields(frontmatter).map(
+    (key) => `${skillMd}: missing or invalid frontmatter '${key}'`,
+  );
 
   const openaiYaml = join(skillDir, "agents", "openai.yaml");
   const openai = existsSync(openaiYaml) ? parseYamlMapping(readFileSync(openaiYaml, "utf8")) : null;

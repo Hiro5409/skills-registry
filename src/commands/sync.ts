@@ -1,13 +1,13 @@
 import { define } from "gunshi";
 import { args, boolean, merge } from "gunshi/combinators";
 
-import { runSync } from "../sync/sync.ts";
+import { runSync } from "../sync/apply.ts";
 import { configArg, noPositionals, profileArg } from "./args.ts";
 
 export function createSyncCommand(setExitCode: (code: number) => void) {
   return define({
     name: "sync",
-    description: "Fetch published main and sync the profile's skills to its targets",
+    description: "Fetch published main, generate selected skills and sync the profile's targets",
     args: merge(
       configArg,
       profileArg,

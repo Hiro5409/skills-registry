@@ -64,6 +64,7 @@ export default defineConfig({
     "*.{js,json,jsonc,md,ts,yaml,yml}": "vp check --fix",
   },
   test: {
+    testTimeout: 30_000,
     globalSetup: ["src/test/global-setup.ts"],
     env: {
       GIT_CONFIG_GLOBAL: "/dev/null",

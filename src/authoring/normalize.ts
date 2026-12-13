@@ -2,25 +2,7 @@ import { isMap, isPair, isScalar, parseDocument, Scalar, YAMLMap } from "yaml";
 import type { Pair } from "yaml";
 
 import { RegistryError } from "../errors.ts";
-
-const FRONTMATTER_RE = /^---(\r?\n)([\s\S]*?)\r?\n---\r?\n/;
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-export function parseYamlMapping(text: string): Record<string, unknown> | null {
-  const doc = parseDocument(text);
-  if (doc.errors.length > 0) return null;
-  const js: unknown = doc.toJS();
-  return isRecord(js) ? js : null;
-}
-
-export function parseFrontmatter(text: string): Record<string, unknown> | null {
-  const match = FRONTMATTER_RE.exec(text);
-  if (!match?.[2]) return null;
-  return parseYamlMapping(match[2]);
-}
+import { FRONTMATTER_RE } from "../frontmatter.ts";
 
 function scalarKeyName(pair: Pair): string | null {
   if (isScalar(pair.key) && typeof pair.key.value === "string") {

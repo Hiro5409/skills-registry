@@ -1,5 +1,5 @@
 {
-  "source": {
+  "repository": {
     "url": "https://github.com/your-name/skills.git",
     "roots": ["skills/custom", "skills/external"]
   },

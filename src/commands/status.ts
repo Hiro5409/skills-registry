@@ -8,7 +8,7 @@ export function createStatusCommand(setExitCode: (code: number) => void) {
   return define({
     name: "status",
     description:
-      "Show the profile, manifest, source repo and working clone in use, and check that targets match published main (read-only)",
+      "Show the profile, manifest, source repo and working clone in use, and check that targets match their declared skills (read-only)",
     args: merge(configArg, profileArg),
     run: (ctx) => {
       noPositionals(ctx);
@@ -19,7 +19,7 @@ export function createStatusCommand(setExitCode: (code: number) => void) {
         `status: ${report.problems.length === 0 ? "OK" : "DRIFT"}`,
         `profile: ${report.profile}`,
         `manifest: ${report.manifest}`,
-        `source: ${report.source}`,
+        `repository: ${report.repository}`,
         `working clone: ${clone ? `${clone.path}${clone.exists ? "" : " (missing)"}` : "not set (SKILLS_REGISTRY_REPO)"}`,
         ...report.problems.map((problem) => `  ${problem}`),
         ...(report.diff ? [report.diff] : []),

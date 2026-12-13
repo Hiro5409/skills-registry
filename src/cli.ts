@@ -11,8 +11,7 @@ import { invalidArgument, printError } from "./errors.ts";
 
 const root = define({
   name: "skills-registry",
-  description:
-    "One-way sync of personal agent skills from a source repo's published main, with mise",
+  description: "Sync repository, bundled and generated skills to agent folders with mise",
   run: () => 'Run "skills-registry --help" for usage information.',
 });
 

@@ -4,34 +4,6 @@ import { join, posix } from "node:path";
 
 import { RegistryError } from "../errors.ts";
 import { CHECKOUT, expandPath, BUNDLED_SKILL_NAME } from "../paths.ts";
-import type { Manifest } from "./manifest.ts";
-
-export interface ResolvedTarget {
-  name: string;
-  path: string;
-  skills: Array<{ name: string; source: string; exclude: string[] }>;
-}
-
-export function resolveProfile(manifest: Manifest, explicit: string | undefined): string {
-  const chosen = explicit?.trim() || process.env["SKILLS_REGISTRY_PROFILE"]?.trim();
-  const declared = Object.keys(manifest.profiles).sort().join(", ") || "none";
-  if (!chosen) {
-    throw new RegistryError("PROFILE_ERROR", `No profile specified (declared: ${declared}).`, {
-      hint: "Pass --profile <name> or set SKILLS_REGISTRY_PROFILE.",
-    });
-  }
-  if (!(chosen in manifest.profiles)) {
-    throw new RegistryError(
-      "PROFILE_ERROR",
-      `Unknown profile '${chosen}' (declared: ${declared}).`,
-    );
-  }
-  return chosen;
-}
-
-export function sourceUrl(manifest: Manifest, profile: string): string {
-  return manifest.profiles[profile]?.source_url ?? manifest.source.url;
-}
 
 function assertNoReservedSkill(repoDir: string, roots: readonly string[]): void {
   const conflicts = roots
@@ -83,59 +55,40 @@ const escapeGlob = (path: string) => path.replace(/[*?[\]]/g, "[$&]");
 const spellings = (path: string) =>
   process.platform === "darwin" ? [...new Set([path, path.normalize("NFD")])] : [path];
 
-export function resolveTargets(
-  manifest: Manifest,
-  profile: string,
-  bundledDir: string,
-): ResolvedTarget[] {
+export function repositorySkills(roots: readonly string[], names: ReadonlySet<string>) {
   const checkout = expandPath(CHECKOUT);
-  const { roots } = manifest.source;
   assertNoReservedSkill(checkout, roots);
   const untracked = untrackedPaths(checkout);
   // Git lists an untracked directory, or a symlink to one, as a prefix of everything inside it.
   const tracked = (path: string) =>
     !untracked.some((other) => path === other || path.startsWith(other.replace(/\/?$/, "/")));
 
-  const missing = new Set<string>();
-  const sourceOf = (name: string) => {
-    if (name === BUNDLED_SKILL_NAME) return { source: bundledDir, exclude: [] };
+  const missing: string[] = [];
+  const skills = new Map<string, { source: string; exclude: string[] }>();
+  for (const name of names) {
     const matches = roots.filter((root) => {
       const skillFile = posix.join(root, name, "SKILL.md");
       return existsSync(join(checkout, skillFile)) && tracked(skillFile);
     });
     const [root] = matches;
     if (root === undefined || matches.length > 1) {
-      missing.add(matches.length === 0 ? name : `${name} (in ${matches.join(", ")})`);
-      return { source: "", exclude: [] };
+      missing.push(matches.length === 0 ? name : `${name} (in ${matches.join(", ")})`);
+      continue;
     }
     const dir = posix.join(root, name);
     const exclude = untracked
       .filter((path) => path.startsWith(`${dir}/`))
       .flatMap((path) => spellings(path.slice(dir.length + 1).replace(/\/$/, "")))
       .map((path) => `/${escapeGlob(path)}`);
-    return { source: `${CHECKOUT}/${dir}`, exclude };
-  };
+    skills.set(name, { source: `${CHECKOUT}/${dir}`, exclude });
+  }
 
-  const targets = Object.entries(manifest.profiles[profile]?.targets ?? {})
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, entry]) => {
-      const names = new Set([
-        ...(entry.sets ?? []).flatMap((set) => manifest.sets[set] ?? []),
-        ...(entry.skills ?? []),
-      ]);
-      return {
-        name,
-        path: (manifest.targets[name]?.path ?? "").replace(/\/+$/, ""),
-        skills: [...names].sort().map((skill) => ({ name: skill, ...sourceOf(skill) })),
-      };
-    });
-
-  if (missing.size > 0) {
+  if (missing.length > 0) {
     throw new RegistryError(
       "SKILL_NOT_FOUND",
-      `Skills missing from published main or found under more than one root: ${[...missing].join(", ")}`,
+      `Skills missing from published main or found under more than one root: ${missing.join(", ")}`,
       { hint: "Run `skills-registry audit` in the source repo." },
     );
   }
-  return targets;
+  return skills;
 }

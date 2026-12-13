@@ -1,6 +1,6 @@
 # skills-registry
 
-One-way sync of personal agent skills from the source repo's published `main` to the folders agents read them from.
+One-way sync of personal agent skills from each profile's declared sources to the folders agents read them from.
 
 ## Repositories
 
@@ -33,6 +33,9 @@ _Avoid_: imported skill, adopted skill
 The `skills-registry` skill that ships with the CLI.
 _Avoid_: self-skill, reserved skill
 
+**Generated skill**:
+A skill produced by a local tool for the current operation.
+
 **Managed skill**:
 A skill folder in a target that a profile declares. skills-registry owns it and replaces whatever it held.
 _Avoid_: delivered copy, destination copy
@@ -55,8 +58,11 @@ _Avoid_: config, registry
 A folder agents read skills from.
 _Avoid_: destination, agent
 
+**Skill reference**:
+A selection that identifies a skill and its source. Two references can name the same skill in different sources, but each target folder has one owner per skill.
+
 **Set**:
-A named list of skills declared together.
+A named list of skill references declared together.
 _Avoid_: group, bundle
 
 **Profile**:
@@ -66,7 +72,7 @@ _Avoid_: environment, host
 ## Operations
 
 **Sync**:
-Making each target match the published checkout, including removing managed skills a profile no longer declares.
+Making each target match its declared skills, including removing managed skills a profile no longer declares.
 _Avoid_: deliver, copy, distribute, install
 
 **Vendor**:
@@ -74,7 +80,7 @@ Copying an external skill from its upstream at a pinned ref into the source repo
 _Avoid_: intake, adopt, import
 
 **Drift**:
-A target that differs from the published checkout.
+A target that differs from its declared skills.
 _Avoid_: using it for upstream changes
 
 **Outdated**:

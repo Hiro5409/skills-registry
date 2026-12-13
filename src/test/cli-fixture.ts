@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { expect } from "vite-plus/test";
+import { expect, onTestFinished } from "vite-plus/test";
 
 export function write(path: string, content: string) {
   mkdirSync(dirname(path), { recursive: true });
@@ -24,6 +24,7 @@ function testBinary(): string {
 export function createCliFixture() {
   const binary = testBinary();
   const home = mkdtempSync(join(tmpdir(), "skills-registry-cli-"));
+  onTestFinished(() => rmSync(home, { recursive: true, force: true }));
   const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, TMPDIR: home };
   for (const key of Object.keys(env)) {
     if (
@@ -84,7 +85,6 @@ export function createCliFixture() {
     cliFails,
     git,
     commit,
-    cleanup: () => rmSync(home, { recursive: true, force: true }),
   };
 }
 
@@ -98,7 +98,7 @@ export function createRegistryFixture({ home, git, commit }: ReturnType<typeof c
 
   const config = join(home, "registry.json");
   const manifest = {
-    source: { url: pathToFileURL(source).href, roots: ["skills"] },
+    repository: { url: pathToFileURL(source).href, roots: ["skills"] },
     targets: { first: { path: "~/first" }, second: { path: "~/second" } },
     sets: { common: ["alpha", "beta"] },
     profiles: {

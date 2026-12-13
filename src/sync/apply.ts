@@ -1,14 +1,13 @@
 import { existsSync, readdirSync, rmdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { bundledSkillDir } from "../bundled-skill.ts";
 import { RegistryError } from "../errors.ts";
-import { loadManifest } from "../manifest/manifest.ts";
-import { resolveTargets, resolveProfile, sourceUrl } from "../manifest/resolve.ts";
+import { loadProfile } from "../manifest/schema.ts";
 import { defaultRegistryPath, expandPath, stateRoot } from "../paths.ts";
+import { resolveTargets } from "../sources/resolve.ts";
 import { withLock } from "./lock.ts";
+import { renderMiseConfig } from "./mise-config.ts";
 import { checkoutProblem, unappliedFiles, orphanedFiles, withMise } from "./mise.ts";
-import { renderMiseConfig } from "./render.ts";
 
 export interface SyncOptions {
   configPath?: string;
@@ -42,9 +41,11 @@ function removeEmptySkillDirs(pruned: readonly string[], targetPaths: readonly s
 }
 
 export function runSync(options: SyncOptions): SyncResult {
-  const manifest = loadManifest(options.configPath ?? defaultRegistryPath());
-  const profile = resolveProfile(manifest, options.profile);
-  const url = sourceUrl(manifest, profile);
+  const { profile, targetPaths } = loadProfile(
+    options.configPath ?? defaultRegistryPath(),
+    options.profile,
+  );
+  const url = profile.url;
 
   return withLock(join(stateRoot(), "sync.lock"), () =>
     withMise((mise) => {
@@ -53,7 +54,7 @@ export function runSync(options: SyncOptions): SyncResult {
       const problem = checkoutProblem(mise);
       if (problem) throw new RegistryError("MISE_ERROR", problem);
 
-      const targets = resolveTargets(manifest, profile, bundledSkillDir());
+      const targets = resolveTargets(profile, mise.dir);
       mise.writeConfig(renderMiseConfig(url, targets));
       const apply = ["dot", "apply", "--prune", ...(options.force ? ["--force"] : [])];
       const actions = mise
@@ -62,7 +63,7 @@ export function runSync(options: SyncOptions): SyncResult {
         .map((line) => line.trim())
         .filter(Boolean);
       const localEdits = options.force ? [] : actions.filter((line) => LOCAL_EDIT_LINE.test(line));
-      const result = { profile, actions, localEdits, removedEmptyDirs: [] };
+      const result = { profile: profile.name, actions, localEdits, removedEmptyDirs: [] };
       if (options.dryRun) return result;
 
       if (localEdits.length > 0) {
@@ -86,10 +87,7 @@ export function runSync(options: SyncOptions): SyncResult {
       }
       return {
         ...result,
-        removedEmptyDirs: removeEmptySkillDirs(
-          pruned,
-          Object.values(manifest.targets).map((target) => target.path),
-        ),
+        removedEmptyDirs: removeEmptySkillDirs(pruned, targetPaths),
       };
     }),
   );

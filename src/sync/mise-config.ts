@@ -1,5 +1,5 @@
-import type { ResolvedTarget } from "../manifest/resolve.ts";
 import { CHECKOUT } from "../paths.ts";
+import type { ResolvedTarget } from "../sources/resolve.ts";
 
 const toml = (value: string) => JSON.stringify(value);
 
