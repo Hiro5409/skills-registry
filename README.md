@@ -43,13 +43,23 @@ export SKILLS_REGISTRY_REPO=~/src/skills
 
 Use the same references in a set or a target's `skills` list.
 
-| Reference          | Source                         | Target folder      |
-| ------------------ | ------------------------------ | ------------------ |
-| `code-review`      | Source repo's published `main` | `code-review/`     |
-| `skills-registry`  | Bundled with this CLI          | `skills-registry/` |
-| `generated:astryx` | Global Astryx CLI              | `astryx/`          |
+| Reference           | Source                         | Target folder      |
+| ------------------- | ------------------------------ | ------------------ |
+| `code-review`       | Source repo's published `main` | `code-review/`     |
+| `skills-registry`   | Bundled with this CLI          | `skills-registry/` |
+| `generated:astryx`  | Global Astryx CLI              | `astryx/`          |
+| `generated:rex`     | Rex CLI                        | `rex/`             |
+| `generated:todoist` | Todoist CLI                    | `todoist/`         |
 
-### Optional Astryx skill
+### Generated skills
+
+Each operation generates one copy per selected tool in a separate temporary home. Only `sync` writes to agent directories. Keep agent hooks in their host applications.
+
+- **Rex** uses `~/.local/bin/rex skill setup --agent pi`. Pi writes the shared skill without installing hooks. The skill reads the installed Rex guide at use time.
+- **Todoist** uses the global mise installations of Node.js and `npm:@todoist/cli`. It runs `td skill install universal --local` in a temporary folder. The skill name and directory are `todoist` because td refreshes `todoist-cli/SKILL.md` on upgrade. Back up existing `todoist-cli` copies and remove any direct installation hooks before switching.
+- **Astryx** uses its public API as described below.
+
+### Astryx setup
 
 Install Node.js and `npm:@astryxdesign/cli` in the machine's global mise configuration. Pin the same versions across machines when you want matching releases. Confirm that `mise which node` and `mise which astryx` resolve outside a project.
 

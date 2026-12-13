@@ -17,7 +17,7 @@ const scopeArgs = args({
 function editCommand(name: "add" | "remove", edit: typeof addSkills) {
   return define({
     name,
-    description: `${name === "add" ? "Add" : "Remove"} skill references (names or generated:astryx): ${name} <ref>... --profile <p> --target <t> | --set <s>`,
+    description: `${name === "add" ? "Add" : "Remove"} skill references (names or generated:astryx, generated:rex, generated:todoist): ${name} <ref>... --profile <p> --target <t> | --set <s>`,
     args: merge(configArg, scopeArgs),
     run: (ctx) => {
       const skills = positionals(ctx);
