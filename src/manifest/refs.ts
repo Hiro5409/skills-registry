@@ -2,7 +2,7 @@ import * as v from "valibot";
 
 import { BUNDLED_SKILL_NAME } from "../paths.ts";
 
-const generators = ["astryx", "rex", "todoist"] as const;
+const generators = ["astryx", "gwscli", "rex", "todoist"] as const;
 export type Generator = (typeof generators)[number];
 const SkillName = v.pipe(
   v.string(),

@@ -48,6 +48,7 @@ Use the same references in a set or a target's `skills` list.
 | `code-review`       | Source repo's published `main` | `code-review/`     |
 | `skills-registry`   | Bundled with this CLI          | `skills-registry/` |
 | `generated:astryx`  | Global Astryx CLI              | `astryx/`          |
+| `generated:gwscli`  | Google Workspace CLI           | `gwscli/`          |
 | `generated:rex`     | Rex CLI                        | `rex/`             |
 | `generated:todoist` | Todoist CLI                    | `todoist/`         |
 
@@ -55,6 +56,7 @@ Use the same references in a set or a target's `skills` list.
 
 Each operation generates one copy per selected tool in a separate temporary home. Only `sync` writes to agent directories. Keep agent hooks in their host applications.
 
+- **Google Workspace** uses `~/.local/bin/gwscli skills install --dir` to extract the official skill without signing in.
 - **Rex** uses `~/.local/bin/rex skill setup --agent pi`. Pi writes the shared skill without installing hooks. The skill reads the installed Rex guide at use time.
 - **Todoist** uses the global mise installations of Node.js and `npm:@todoist/cli`. It runs `td skill install universal --local` in a temporary folder. The skill name and directory are `todoist` because td refreshes `todoist-cli/SKILL.md` on upgrade. Back up existing `todoist-cli` copies and remove any direct installation hooks before switching.
 - **Astryx** uses its public API as described below.

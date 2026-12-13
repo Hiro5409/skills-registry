@@ -28,7 +28,7 @@ function which(tool: string, cwd: string): string {
 export function generateSkill(name: Generator, dir: string): string {
   const home = join(dir, name);
   mkdirSync(home);
-  const node = name === "rex" ? "" : which("node", dir);
+  const node = name === "astryx" || name === "todoist" ? which("node", dir) : "";
   const options = {
     cwd: home,
     encoding: "utf8",
@@ -42,6 +42,13 @@ export function generateSkill(name: Generator, dir: string): string {
   } as const;
   const output = join(home, name === "astryx" ? "export" : ".agents/skills");
   function install() {
+    if (name === "gwscli") {
+      return spawnSync(
+        expandPath("~/.local/bin/gwscli"),
+        ["skills", "install", "--dir", output],
+        options,
+      );
+    }
     if (name === "rex") {
       // Pi uses the shared skill directory and has no command hooks.
       return spawnSync(

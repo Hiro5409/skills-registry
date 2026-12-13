@@ -48,3 +48,29 @@ ${skill(name, "from " + name)}END
   cliFails(sync("personal"), "EXTERNAL_COMMAND_ERROR");
   expect(existsSync(join(home, "first/rex/SKILL.md"))).toBe(true);
 });
+
+it("distributes the packaged Google Workspace skill only to the selected target", () => {
+  const fixture = createCliFixture();
+  const { home, cli } = fixture;
+  const { manifest, sync, save } = createRegistryFixture(fixture);
+  manifest.profiles.personal.targets.second.skills.push("generated:gwscli");
+  save();
+
+  const bin = join(home, ".local/bin/gwscli");
+  write(
+    bin,
+    `#!/bin/sh
+set -eu
+[ "$1 $2 $3" = "skills install --dir" ]
+mkdir -p "$4/gwscli"
+cat > "$4/gwscli/SKILL.md" <<'END'
+${skill("gwscli", "Google Workspace CLI")}END
+`,
+  );
+  chmodSync(bin, 0o755);
+  cli(sync("personal"));
+  expect(readFileSync(join(home, "second/gwscli/SKILL.md"), "utf8")).toBe(
+    skill("gwscli", "Google Workspace CLI"),
+  );
+  expect(existsSync(join(home, "first/gwscli"))).toBe(false);
+});
