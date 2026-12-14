@@ -8,7 +8,7 @@ export function createStatusCommand(setExitCode: (code: number) => void) {
   return define({
     name: "status",
     description:
-      "Show the profile, manifest, source repo and working clone in use, and check that targets match their declared skills (read-only)",
+      "Show profile and source paths, then run selected generators and check drift without updating targets",
     args: merge(configArg, profileArg),
     run: (ctx) => {
       noPositionals(ctx);

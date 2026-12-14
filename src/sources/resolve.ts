@@ -1,6 +1,5 @@
 import { RegistryError } from "../errors.ts";
 import type { Profile } from "../manifest/profiles.ts";
-import type { Generator } from "../manifest/refs.ts";
 import { bundledSkillDir } from "./bundled.ts";
 import { generateSkill } from "./generated.ts";
 import { repositorySkills } from "./repository.ts";
@@ -16,7 +15,7 @@ export function resolveTargets(profile: Profile, dir: string): ResolvedTarget[] 
     target.skills.filter((skill) => skill.kind === "repository").map((skill) => skill.name),
   );
   const repository = repositorySkills(profile.roots, new Set(names));
-  const generated: Partial<Record<Generator, string>> = {};
+  const generated = new Map<string, string>();
   let bundled: string | undefined;
 
   return profile.targets.map(({ name: targetName, path, skills }) => ({
@@ -32,8 +31,11 @@ export function resolveTargets(profile: Profile, dir: string): ResolvedTarget[] 
         }
         case "bundled":
           return { name, source: (bundled ??= bundledSkillDir()), exclude: [] };
-        case "generated":
-          return { name, source: (generated[name] ??= generateSkill(name, dir)), exclude: [] };
+        case "generated": {
+          const source = generated.get(name) ?? generateSkill(skill, dir);
+          generated.set(name, source);
+          return { name, source, exclude: [] };
+        }
       }
     }),
   }));

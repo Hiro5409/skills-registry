@@ -21,18 +21,21 @@ it("records skill assignments and refuses to remove a skill a set provides", () 
 it("keeps skill references explicit and rejects conflicting sources without saving", () => {
   const fixture = createCliFixture();
   const { cli, cliFails } = fixture;
-  const { config } = createRegistryFixture(fixture);
+  const { config, manifest, save } = createRegistryFixture(fixture);
+  manifest.generators.sample = { command: ["sample", "export"], output: "out" };
+  save();
   const common = ["--config", config, "--set", "common"];
-  cli(["add", "generated:astryx", ...common]);
+  cli(["add", "generated:sample", ...common]);
   const saved = readFileSync(config, "utf8");
-  expect(JSON.parse(saved).sets.common).toContain("generated:astryx");
+  expect(JSON.parse(saved).generators).toEqual(manifest.generators);
+  expect(JSON.parse(saved).sets.common).toContain("generated:sample");
   cliFails(["add", "generated:unknown", ...common], "MANIFEST_INVALID");
   cliFails(
-    ["add", "astryx", "--config", config, "--profile", "personal", "--target", "first"],
+    ["add", "sample", "--config", config, "--profile", "personal", "--target", "first"],
     "MANIFEST_INVALID",
   );
   expect(readFileSync(config, "utf8")).toBe(saved);
-  cli(["remove", "generated:astryx", ...common]);
+  cli(["remove", "generated:sample", ...common]);
   expect(JSON.parse(readFileSync(config, "utf8")).sets.common).toEqual(["alpha", "beta"]);
 });
 

@@ -100,6 +100,7 @@ export function createRegistryFixture({ home, git, commit }: ReturnType<typeof c
   const manifest = {
     repository: { url: pathToFileURL(source).href, roots: ["skills"] },
     targets: { first: { path: "~/first" }, second: { path: "~/second" } },
+    generators: {} as Record<string, { command: string[]; output: string }>,
     sets: { common: ["alpha", "beta"] },
     profiles: {
       personal: {

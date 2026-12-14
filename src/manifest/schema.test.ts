@@ -33,9 +33,10 @@ it("refuses targets inside the checkout and a source shipping the bundled skill"
 it("rejects competing sources when two target names point to the same folder", () => {
   const fixture = createCliFixture();
   const { manifest, save, status } = createRegistryFixture(fixture);
+  manifest.generators.sample = { command: ["sample"], output: "out" };
   manifest.targets.second.path = "~/first/";
-  manifest.sets.common.push("generated:astryx");
-  manifest.profiles.personal.targets.second.skills.push("astryx");
+  manifest.sets.common.push("generated:sample");
+  manifest.profiles.personal.targets.second.skills.push("sample");
   save();
   fixture.cliFails(status("personal"), "MANIFEST_INVALID");
 });

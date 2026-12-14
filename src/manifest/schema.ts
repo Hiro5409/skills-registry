@@ -6,6 +6,7 @@ import * as v from "valibot";
 import { RegistryError } from "../errors.ts";
 import {
   atomicWriteText,
+  BUNDLED_SKILL_NAME,
   CHECKOUT,
   expandPath,
   pathsOverlap,
@@ -13,7 +14,7 @@ import {
 } from "../paths.ts";
 import { buildProfiles, resolveProfile } from "./profiles.ts";
 import type { Profile } from "./profiles.ts";
-import { SkillList } from "./refs.ts";
+import { SkillList, SkillName } from "./refs.ts";
 
 const Name = v.pipe(v.string(), v.regex(/^[a-z][a-z0-9_-]*$/, "Must match ^[a-z][a-z0-9_-]*$"));
 const ManifestSchema = v.strictObject({
@@ -26,6 +27,37 @@ const ManifestSchema = v.strictObject({
     v.strictObject({
       path: v.pipe(v.string(), v.regex(/^(~\/|\/).+$/, "Must start with ~/ or /")),
     }),
+  ),
+  generators: v.optional(
+    v.record(
+      v.pipe(
+        SkillName,
+        v.check((name) => name !== BUNDLED_SKILL_NAME, "Reserved bundled skill name"),
+      ),
+      v.strictObject({
+        command: v.pipe(
+          v.array(
+            v.pipe(
+              v.string(),
+              v.check((arg) => !arg.includes("\0")),
+            ),
+          ),
+          v.check(
+            (args) => Boolean(args[0]?.trim()),
+            "Expected an executable and optional arguments",
+          ),
+        ),
+        output: v.pipe(
+          v.string(),
+          v.check(
+            (path) =>
+              !path.includes("\0") &&
+              path.split("/").every((part) => part && part !== "." && part !== ".."),
+            "Expected a relative directory inside the temporary HOME",
+          ),
+        ),
+      }),
+    ),
   ),
   sets: v.optional(v.record(Name, SkillList), {}),
   profiles: v.record(
@@ -126,6 +158,7 @@ export function saveManifest(path: string, manifest: Manifest): void {
   const canonical = parse({
     repository: manifest.repository,
     targets: sortedRecord(manifest.targets, (target) => target),
+    generators: manifest.generators && sortedRecord(manifest.generators, (value) => value),
     sets: sortedRecord(manifest.sets, sortedUnique),
     profiles: sortedRecord(manifest.profiles, (profile) => ({
       ...(profile.repository_url ? { repository_url: profile.repository_url } : {}),

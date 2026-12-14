@@ -14,7 +14,7 @@ export function createSyncCommand(setExitCode: (code: number) => void) {
       args({
         "dry-run": boolean({
           short: "n",
-          description: "Show planned changes without writing targets",
+          description: "Run selected generators and preview changes without updating targets",
         }),
         force: boolean({ description: "Overwrite or remove managed skills that have local edits" }),
       }),

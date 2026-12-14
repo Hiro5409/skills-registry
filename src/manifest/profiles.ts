@@ -16,6 +16,8 @@ export function own<T>(record: Record<string, T>, key: string): T | undefined {
 
 export function buildProfiles(manifest: Manifest): Map<string, Profile> {
   const errors: string[] = [];
+  for (const set of Object.values(manifest.sets))
+    for (const ref of set) parseRef(ref, manifest.generators);
   const profiles = new Map<string, Profile>();
   for (const [name, profile] of Object.entries(manifest.profiles)) {
     const targets: Profile["targets"][number][] = [];
@@ -36,7 +38,7 @@ export function buildProfiles(manifest: Manifest): Map<string, Profile> {
         for (const ref of set) refs.add(ref);
       }
       const path = target.path.replace(/\/+$/, "");
-      const skills = [...refs].sort().map(parseRef);
+      const skills = [...refs].sort().map((ref) => parseRef(ref, manifest.generators));
       targets.push({ name: key, path, skills });
     }
     targets.sort((a, b) => a.name.localeCompare(b.name));

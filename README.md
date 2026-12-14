@@ -43,37 +43,36 @@ export SKILLS_REGISTRY_REPO=~/src/skills
 
 Use the same references in a set or a target's `skills` list.
 
-| Reference              | Source                         | Target folder      |
-| ---------------------- | ------------------------------ | ------------------ |
-| `code-review`          | Source repo's published `main` | `code-review/`     |
-| `skills-registry`      | Bundled with this CLI          | `skills-registry/` |
-| `generated:astryx`     | Global Astryx CLI              | `astryx/`          |
-| `generated:cua-driver` | Cua Driver release             | `cua-driver/`      |
-| `generated:gwscli`     | Google Workspace CLI           | `gwscli/`          |
-| `generated:rex`        | Rex CLI                        | `rex/`             |
-| `generated:todoist`    | Todoist CLI                    | `todoist/`         |
+| Reference           | Source                              | Target folder      |
+| ------------------- | ----------------------------------- | ------------------ |
+| `code-review`       | Source repo's published `main`      | `code-review/`     |
+| `skills-registry`   | Bundled with this CLI               | `skills-registry/` |
+| `generated:example` | Manifest entry `generators.example` | `example/`         |
 
 ### Generated skills
 
-Each operation generates one copy per selected tool in a separate temporary home. Only `sync` writes to agent directories. Keep agent hooks in their host applications.
+Use a generator when the skill should follow a locally installed tool. Put the recipe in your trusted machine configuration. A generator runs with your user permissions, including during `status` and `sync --dry-run`. Inspect commands and scripts before using a manifest from someone else.
 
-- **Cua Driver** runs `cua-driver skills install` in a temporary home and checks the pack version against `cua-driver --version`. Install the CLI in `~/.local/bin`, a standard Homebrew bin directory, or the system path. Sync, previews and status require access to GitHub Releases.
-- **Google Workspace** uses `~/.local/bin/gwscli skills install --dir` to extract the official skill without signing in.
-- **Rex** uses `~/.local/bin/rex skill setup --agent pi`. Pi writes the shared skill without installing hooks. The skill reads the installed Rex guide at use time.
-- **Todoist** uses the global mise installations of Node.js and `npm:@todoist/cli`. It runs `td skill install universal --local` in a temporary folder. The skill name and directory are `todoist` because td refreshes `todoist-cli/SKILL.md` on upgrade. Back up existing `todoist-cli` copies and remove any direct installation hooks before switching.
-- **Astryx** uses its public API as described below.
+For example, if an installer writes `.agents/skills/rex` under its home directory, add this top-level field to the manifest:
 
-### Astryx setup
-
-Install Node.js and `npm:@astryxdesign/cli` in the machine's global mise configuration. Pin the same versions across machines when you want matching releases. Confirm that `mise which node` and `mise which astryx` resolve outside a project.
-
-The global Astryx CLI can maintain its own skill and links. Before handing those folders to skills-registry, review and back up any edits. Astryx's `astryx init --user --remove-agents` removes its managed computer skill and links and disables its automatic installation. Run it only if you want that removal. Keep project-specific `astryx-project` skills in their projects.
-
-```sh
-skills-registry add generated:astryx --profile personal --target codex
+```json
+{
+  "generators": {
+    "rex": {
+      "command": ["rex", "skill", "setup", "--agent", "pi"],
+      "output": ".agents/skills/rex"
+    }
+  }
+}
 ```
 
-For a profile that selects it, `sync`, `sync --dry-run` and `status` each use the installed CLI’s public `@astryxdesign/cli/api` entry to call `init({ to, once: true })` in a temporary home. The API runs without the global CLI’s background installer. All selected targets share that run's output. A missing tool, unavailable API or invalid skill stops the operation before any target changes. A plain `astryx` selects a source repo skill. Each target can select only one of the two.
+Select `generated:rex` in a set or target. A plain `rex` selects the repository copy. Each target can select only one source per skill.
+
+- `command` is an executable followed by literal arguments. A leading `~/` in any argument expands to your home before execution. There is no shell interpolation. Use an absolute executable path or install it in `~/.local/bin`, `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` or `/bin`.
+- Each selected generator runs once per operation with a private temporary working directory, HOME and TMPDIR. The environment includes PATH, CI=1 and DO_NOT_TRACK=1. Commands have 30 seconds to finish. Temporary directories keep ordinary installer writes separate but cannot sandbox code.
+- `output` names a directory relative to that temporary home. Use ordinary path components without `.` or `..`. The tree must contain only regular files and directories. Its SKILL.md needs a matching name and a nonempty description.
+- For version checks, renaming or API calls, use a script you maintain, such as `["/bin/sh", "~/.config/skills-registry/generators/example.sh"]`. Keep it outside the published checkout. Exit nonzero if the result cannot be trusted.
+- Generation may need network access. A failed command or invalid result stops the operation before copying or pruning. All selected targets share the same result. Only `sync` writes to targets.
 
 ## First sync
 

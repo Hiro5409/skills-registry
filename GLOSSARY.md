@@ -34,7 +34,7 @@ The `skills-registry` skill that ships with the CLI.
 _Avoid_: self-skill, reserved skill
 
 **Generated skill**:
-A skill produced by a local tool for the current operation.
+A skill produced once per operation by a command the user declares in the manifest. The generator defines the command and the output directory relative to its temporary home.
 
 **Managed skill**:
 A skill folder in a target that a profile declares. skills-registry owns it and replaces whatever it held.
@@ -51,7 +51,7 @@ _Avoid_: edited copy, drift
 ## Manifest
 
 **Manifest**:
-The file that declares the source repo, targets, sets, and profiles.
+The file that declares the source repo, targets, generators, sets, and profiles.
 _Avoid_: config, registry
 
 **Target**:
