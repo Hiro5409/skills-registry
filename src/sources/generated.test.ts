@@ -74,3 +74,37 @@ ${skill("gwscli", "Google Workspace CLI")}END
   );
   expect(existsSync(join(home, "first/gwscli"))).toBe(false);
 });
+
+it("syncs the Cua Driver release pack and keeps the installed copy on version mismatch", () => {
+  const fixture = createCliFixture();
+  const { home, cli, cliFails } = fixture;
+  const { manifest, sync, save } = createRegistryFixture(fixture);
+  manifest.sets.common.push("generated:cua-driver");
+  save();
+  const bin = join(home, ".local/bin/cua-driver");
+  function release(version: string) {
+    write(
+      bin,
+      `#!/bin/sh
+set -eu
+if [ "$1" = --version ]; then echo "cua-driver 1.2.3"; exit 0; fi
+[ "$*" = "skills install" ]
+pack="$HOME/.cua-driver/skills/cua-driver"
+mkdir -p "$pack"
+echo "${version}" > "$pack/RUNTIME.md"
+cat > "$pack/SKILL.md" <<'END'
+${skill("cua-driver").replace("description:", "metadata:\n  version: " + version + "\ndescription:")}END
+`,
+    );
+    chmodSync(bin, 0o755);
+  }
+  release("1.2.3");
+  cli(sync("personal"));
+  const runtime = join(home, "first/cua-driver/RUNTIME.md");
+  expect(readFileSync(runtime, "utf8")).toBe("1.2.3\n");
+  expect(existsSync(join(home, "second/cua-driver"))).toBe(false);
+  expect(existsSync(join(home, ".cua-driver"))).toBe(false);
+  release("1.2.4");
+  cliFails(sync("personal"), "EXTERNAL_COMMAND_ERROR");
+  expect(readFileSync(runtime, "utf8")).toBe("1.2.3\n");
+});
