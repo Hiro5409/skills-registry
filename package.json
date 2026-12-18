@@ -24,8 +24,8 @@
   },
   "devDependencies": {
     "@types/node": "24.19.5",
-    "knip": "6.56.0",
-    "typescript": "7.0.2",
+    "knip": "6.56.2",
+    "typescript": "7.1.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.0.0-rc.0",
     "vite-plus": "1.0.0-rc.0"
   },
