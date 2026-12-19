@@ -1,11 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-import { RegistryError } from "../errors.ts";
-
-function isErrno(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
-}
+import { isErrno, RegistryError } from "../errors.ts";
 
 function createLock(lock: string): boolean {
   try {

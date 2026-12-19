@@ -12,6 +12,15 @@ export type ErrorCode =
 
 const USAGE_ERRORS = new Set<ErrorCode>(["INVALID_ARGUMENT", "MANIFEST_INVALID", "PROFILE_ERROR"]);
 
+export function isErrno(error: unknown, ...codes: string[]): boolean {
+  return (
+    error instanceof Error &&
+    "code" in error &&
+    typeof error.code === "string" &&
+    codes.includes(error.code)
+  );
+}
+
 export class RegistryError extends Error {
   readonly code: ErrorCode;
   readonly hint?: string;

@@ -105,11 +105,11 @@ export function createRegistryFixture({ home, git, commit }: ReturnType<typeof c
     profiles: {
       personal: {
         targets: {
-          first: { sets: ["common"], skills: ["skills-registry"] },
+          first: { sets: ["common"], skills: ["skills-registry"], unmanaged: [] as string[] },
           second: { skills: ["gamma"] },
         },
       },
-      work: { targets: { first: { skills: ["alpha"] } } },
+      work: { targets: { first: { skills: ["alpha"], unmanaged: [] as string[] } } },
     },
   };
   const save = () => write(config, JSON.stringify(manifest));

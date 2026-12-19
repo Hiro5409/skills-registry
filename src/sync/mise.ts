@@ -94,8 +94,8 @@ export function checkoutProblem(mise: Mise): string | undefined {
   return `Published checkout ${CHECKOUT} is not current with published main (${detail}).`;
 }
 
-function dotStatus(mise: Mise) {
-  return parseJson(
+export function dotStatus(mise: Mise) {
+  const { files, orphaned } = parseJson(
     mise,
     ["dot", "status", "--json"],
     v.looseObject({
@@ -103,15 +103,16 @@ function dotStatus(mise: Mise) {
       orphaned: v.optional(v.array(v.looseObject({ target: v.string(), state: v.string() })), []),
     }),
   );
-}
-
-export function orphanedFiles(mise: Mise): string[] {
-  return dotStatus(mise).orphaned.map((entry) => entry.target);
-}
-
-export function unappliedFiles(mise: Mise): string[] {
-  const status = dotStatus(mise);
-  return [...status.files.filter((file) => file.state !== "applied"), ...status.orphaned].map(
-    (entry) => `${entry.target} (${entry.state})`,
-  );
+  return {
+    orphaned: orphaned.map((entry) => entry.target),
+    unapplied: [
+      ...files
+        .filter((file) => file.state !== "applied")
+        .map((file) => `${file.target} (${file.state})`),
+      ...orphaned.map(
+        ({ target, state }) =>
+          `${target} (${state === "orphaned_changed" ? "local edit blocks removal" : "pending removal"})`,
+      ),
+    ],
+  };
 }

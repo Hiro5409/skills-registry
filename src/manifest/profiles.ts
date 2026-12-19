@@ -7,7 +7,12 @@ export interface Profile {
   name: string;
   url: string;
   roots: string[];
-  targets: readonly { name: string; path: string; skills: readonly SkillRef[] }[];
+  targets: readonly {
+    name: string;
+    path: string;
+    skills: readonly SkillRef[];
+    unmanaged: ReadonlySet<string>;
+  }[];
 }
 
 export function own<T>(record: Record<string, T>, key: string): T | undefined {
@@ -39,7 +44,7 @@ export function buildProfiles(manifest: Manifest): Map<string, Profile> {
       }
       const path = target.path.replace(/\/+$/, "");
       const skills = [...refs].sort().map((ref) => parseRef(ref, manifest.generators));
-      targets.push({ name: key, path, skills });
+      targets.push({ name: key, path, skills, unmanaged: new Set(entry.unmanaged) });
     }
     targets.sort((a, b) => a.name.localeCompare(b.name));
     profiles.set(name, {

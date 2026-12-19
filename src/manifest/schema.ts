@@ -66,7 +66,11 @@ const ManifestSchema = v.strictObject({
       repository_url: v.optional(v.pipe(v.string(), v.minLength(1))),
       targets: v.record(
         Name,
-        v.strictObject({ sets: v.optional(v.array(Name)), skills: v.optional(SkillList) }),
+        v.strictObject({
+          sets: v.optional(v.array(Name)),
+          skills: v.optional(SkillList),
+          unmanaged: v.optional(v.array(SkillName)),
+        }),
       ),
     }),
   ),
@@ -87,19 +91,26 @@ function checkPaths(manifest: Manifest, profiles: Iterable<Profile>) {
   for (const profile of profiles) {
     const owners = new Map<string, string>();
     for (const target of profile.targets) {
-      const root = expandPath(target.path);
-      for (const skill of target.skills) {
-        const dest = realPathAllowMissing(join(root, skill.name));
+      const root = realPathAllowMissing(expandPath(target.path));
+      function declare(dest: string, ref: string) {
         const owner = owners.get(dest);
-        const ref = `${skill.kind}:${skill.name}`;
         if (owner && owner !== ref) {
           throw new RegistryError(
             "MANIFEST_INVALID",
-            `profiles.${profile.name}.targets.${target.name}: ${owner} and ${ref} both own ${dest}`,
+            `profiles.${profile.name}.targets.${target.name}: conflicting declarations for ${dest}: ${owner} and ${ref}`,
           );
         }
         owners.set(dest, ref);
       }
+      for (const { name, kind } of target.skills) {
+        const ref = kind === "generated" ? `'generated:${name}'` : `'${name}'`;
+        const dest = join(root, name);
+        declare(dest, ref);
+        const resolved = realPathAllowMissing(dest);
+        if (resolved !== dest) declare(resolved, ref);
+      }
+      // An unmanaged name refers to the directory entry, even when it is a link.
+      for (const name of target.unmanaged) declare(join(root, name), `unmanaged '${name}'`);
     }
   }
 }
@@ -165,6 +176,7 @@ export function saveManifest(path: string, manifest: Manifest): void {
       targets: sortedRecord(profile.targets, (entry) => ({
         ...(entry.sets?.length ? { sets: sortedUnique(entry.sets) } : {}),
         ...(entry.skills?.length ? { skills: sortedUnique(entry.skills) } : {}),
+        ...(entry.unmanaged?.length ? { unmanaged: sortedUnique(entry.unmanaged) } : {}),
       })),
     })),
   });

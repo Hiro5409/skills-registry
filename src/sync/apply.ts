@@ -7,7 +7,7 @@ import { defaultRegistryPath, expandPath, stateRoot } from "../paths.ts";
 import { resolveTargets } from "../sources/resolve.ts";
 import { withLock } from "./lock.ts";
 import { renderMiseConfig } from "./mise-config.ts";
-import { checkoutProblem, unappliedFiles, orphanedFiles, withMise } from "./mise.ts";
+import { checkoutProblem, dotStatus, withMise } from "./mise.ts";
 
 export interface SyncOptions {
   configPath?: string;
@@ -70,12 +70,12 @@ export function runSync(options: SyncOptions): SyncResult {
         throw new RegistryError(
           "LOCAL_EDIT",
           `Managed skills have local edits since the last sync:\n  - ${localEdits.join("\n  - ")}`,
-          { hint: "Move the edits into the source repo, or pass --force to overwrite them." },
+          { hint: "Save any edits you need before using --force to overwrite them." },
         );
       }
-      const pruned = orphanedFiles(mise);
+      const pruned = dotStatus(mise).orphaned;
       mise.ok([...apply, "--yes"]);
-      const remaining = unappliedFiles(mise);
+      const remaining = dotStatus(mise).unapplied;
       if (remaining.length > 0) {
         throw new RegistryError(
           "NOT_CLEAN",

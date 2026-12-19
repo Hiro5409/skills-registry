@@ -34,19 +34,19 @@ The `skills-registry` skill that ships with the CLI.
 _Avoid_: self-skill, reserved skill
 
 **Generated skill**:
-A skill produced once per operation by a command the user declares in the manifest. The generator defines the command and the output directory relative to its temporary home.
+A skill produced by a command the manifest specifies.
 
 **Managed skill**:
-A skill folder in a target that a profile declares. skills-registry owns it and replaces whatever it held.
+A skill that skills-registry syncs to a target. After the profile drops it, the skill remains managed until sync removes it.
 _Avoid_: delivered copy, destination copy
 
 **Unmanaged skill**:
-A skill folder in a target that a profile does not declare. skills-registry leaves it alone.
-_Avoid_: installer-managed skill
+A skill in a target that skills-registry leaves to its installer. A profile can identify expected unmanaged skills to silence warnings about them.
+_Avoid_: external skill, generated skill
 
 **Local edit**:
 A change made to a managed skill in its target after the last sync.
-_Avoid_: edited copy, drift
+_Avoid_: edited copy
 
 ## Manifest
 
@@ -55,7 +55,7 @@ The file that declares the source repo, targets, generators, sets, and profiles.
 _Avoid_: config, registry
 
 **Target**:
-A folder agents read skills from.
+A folder agents read skills from. It can contain both managed and unmanaged skills.
 _Avoid_: destination, agent
 
 **Skill reference**:
@@ -66,26 +66,26 @@ A named list of skill references declared together.
 _Avoid_: group, bundle
 
 **Profile**:
-What one kind of machine receives: the sets and skills for each target.
+The skills to sync and the unmanaged skills to expect in each target on one kind of machine.
 _Avoid_: environment, host
 
 ## Operations
 
 **Sync**:
-Making each target match its declared skills, including removing managed skills a profile no longer declares.
+Bringing managed skills in line with the selected profile, including removing skills the profile no longer selects.
 _Avoid_: deliver, copy, distribute, install
 
 **Vendor**:
 Copying an external skill from its upstream at a pinned ref into the source repo, or moving its pin.
 _Avoid_: intake, adopt, import
 
-**Drift**:
-A target that differs from its declared skills.
-_Avoid_: using it for upstream changes
+**Out of sync**:
+The managed skills in a target differ from the selected profile. This includes missing files and files awaiting removal.
+_Avoid_: drift, outdated
 
 **Outdated**:
-An external skill whose upstream has moved past its pin.
-_Avoid_: upstream drift
+An external skill whose contents have changed or disappeared upstream since its pinned revision.
+_Avoid_: out of sync
 
 **Unpublished work**:
 Changes in the source repo that are not on its published `main` yet.

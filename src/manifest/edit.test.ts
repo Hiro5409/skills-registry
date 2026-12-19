@@ -7,10 +7,13 @@ import { createCliFixture, createRegistryFixture } from "../test/cli-fixture.ts"
 it("records skill assignments and refuses to remove a skill a set provides", () => {
   const fixture = createCliFixture();
   const { cli, cliFails } = fixture;
-  const { config } = createRegistryFixture(fixture);
+  const { config, manifest, save } = createRegistryFixture(fixture);
+  manifest.profiles.work.targets.first.unmanaged = ["editor"];
+  save();
   cli(["add", "gamma", "beta", "--config", config, "--profile", "work", "--target", "first"]);
   const saved = JSON.parse(readFileSync(config, "utf8"));
   expect(saved.profiles.work.targets.first.skills).toEqual(["alpha", "beta", "gamma"]);
+  expect(saved.profiles.work.targets.first.unmanaged).toEqual(["editor"]);
 
   cliFails(
     ["remove", "alpha", "--config", config, "--profile", "personal", "--target", "first"],
