@@ -1,6 +1,6 @@
 ---
 name: skills-registry
-description: Use when choosing which skills agents receive, configuring generators, investigating unmanaged skills or sync conflicts, syncing across machines, or vendoring external skills.
+description: Use when choosing which skills agents receive, configuring generators, investigating unmanaged skills or sync conflicts, setting up machine profiles, or vendoring external skills.
 license: MIT
 ---
 
@@ -32,7 +32,7 @@ license: MIT
 ## Publish and sync
 
 - For custom and external skills, edit the working clone, audit it and publish to `main`. If no clone is configured, ask where to clone it. Use plain skill names for both sources.
-- Keep the manifest and generator scripts together in machine configuration. Select a profile per machine and declare its targets.
+- Keep the manifest and generator scripts together in machine configuration. Declare profiles and their targets in the manifest. Each machine selects its own profile and runs `skills-registry sync` locally.
 - Treat the published checkout at `~/.local/share/skills-registry` and managed target copies as replaceable. Machine configuration can run scripts from the checkout because pruning never touches it.
 - Preview with `skills-registry sync --dry-run`. The first sync replaces the contents of each selected skill folder. Preserve useful local edits before using `--force` to overwrite or remove files.
 - Check `skills-registry status` after sync. Review managed file differences under `OUT OF SYNC`. For `UNKNOWN`, inspect the published checkout and preview again.
