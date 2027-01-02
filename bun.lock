@@ -5,7 +5,7 @@
     "": {
       "name": "@hiro5409/skills-registry",
       "dependencies": {
-        "gunshi": "^0.37.3",
+        "gunshi": "^1.0.0",
         "valibot": "^1.5.0",
         "yaml": "^2.8.0",
       },
@@ -399,7 +399,7 @@
 
     "globster": ["globster@1.0.2", "", { "dependencies": { "picomatch": "^4.0.7" } }, "sha512-v8H9jN8c5LfRsefPOHfLctPjjH1+HpsdF+p0GrhuCC7Nnk/Ha51m1+xto9oB172tWyVyQB/1AzucWwVXW7FTwA=="],
 
-    "gunshi": ["gunshi@0.37.3", "", {}, "sha512-uwm23bguqDcleEetknuQnF5okLcgmQPM3iv4aWVHTPDbiSs9shh02F079NCY0mWkrIRjHqNhgmzW6k0FCXhy1g=="],
+    "gunshi": ["gunshi@1.0.0", "", {}, "sha512-WiQBC7RS7Dk7LOp1prTNfAYALS2eFq/0wGlzXt044l1KOmCf6ARo2HzNik8DJTvIfx22DFS3KaCL76lDC586CA=="],
 
     "jiti": ["jiti@2.7.0", "", { "bin": { "jiti": "lib/jiti-cli.mjs" } }, "sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ=="],
 
